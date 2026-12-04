@@ -20,7 +20,18 @@ import type { GameId } from '../../platform/module';
 import { MAX_PLAYERS, settingsFor } from '../../platform/room';
 import { h, toast } from '../dom';
 import { refreshClipButtons, setClipOwner } from '../widgets';
-import { avatar, colorOf, draftInput, drafts, GAMES, nameTag, playerMap, startTicker, swap } from './core';
+import {
+  avatar,
+  clearAutoSubmits,
+  colorOf,
+  draftInput,
+  drafts,
+  GAMES,
+  nameTag,
+  playerMap,
+  startTicker,
+  swap,
+} from './core';
 import { bluffUi } from './games/bluff';
 import { phoneNote } from './games/common';
 import { quipUi } from './games/quip';
@@ -313,6 +324,7 @@ export class GameNight {
     this.root.className = `gn-root gn-${mode}${scene === this.lastScene ? ' still' : ''}`;
     if (scene !== this.lastScene) stopPlayback();
     this.lastScene = scene;
+    clearAutoSubmits(); // the new screen registers its own
     swap(this.root, this.screen());
   }
 
@@ -879,8 +891,10 @@ export class GameNight {
     const players = playerMap(room);
     if (!result) return h('div', {});
     const winners = result.winners.map((id) => players.get(id)).filter(Boolean);
-    const title =
-      winners.length === 0
+    const scored = GAMES[result.game].scored !== false;
+    const title = !scored
+      ? 'That’s a wrap!'
+      : winners.length === 0
         ? 'Nobody scored!'
         : winners.length === 1
           ? `${winners[0]!.name} wins!`
@@ -893,24 +907,26 @@ export class GameNight {
         { class: 'gn-confetti', 'aria-hidden': 'true' },
         Array.from({ length: 24 }, (_, i) => h('i', { style: `--i:${i}` })),
       ),
-      h('p', { class: 'gn-kicker' }, `${GAMES[result.game].title} · final results`),
+      h('p', { class: 'gn-kicker' }, `${GAMES[result.game].title}${scored ? ' · final results' : ''}`),
       h('h1', { class: 'gn-huge', 'data-testid': 'winner' }, title),
       winners.length > 1 ? h('p', { class: 'gn-lead' }, winners.map((w) => w!.name).join(' & ')) : null,
-      h(
-        'ol',
-        { class: 'gn-podium', 'data-testid': 'standings' },
-        result.standings.map((row, i) =>
-          h(
-            'li',
-            { class: row.rank === 1 ? 'first' : '', style: `--pc:${colorOf(row)}; --i:${i}` },
-            h('span', { class: 'gn-rank' }, `#${row.rank}`),
-            avatar(players.get(row.id) ?? { ...row, online: true }, 'md'),
-            h('span', { class: 'gn-podium-name' }, row.name),
-            h('b', {}, row.score.toLocaleString()),
-            room.wins[row.id] ? h('span', { class: 'gn-trophy' }, `🏆 ${room.wins[row.id]}`) : null,
+      !scored
+        ? h('p', { class: 'gn-lead' }, 'No points in this one, just the chaos.')
+        : h(
+            'ol',
+            { class: 'gn-podium', 'data-testid': 'standings' },
+            result.standings.map((row, i) =>
+              h(
+                'li',
+                { class: row.rank === 1 ? 'first' : '', style: `--pc:${colorOf(row)}; --i:${i}` },
+                h('span', { class: 'gn-rank' }, `#${row.rank}`),
+                avatar(players.get(row.id) ?? { ...row, online: true }, 'md'),
+                h('span', { class: 'gn-podium-name' }, row.name),
+                h('b', {}, row.score.toLocaleString()),
+                room.wins[row.id] ? h('span', { class: 'gn-trophy' }, `🏆 ${room.wins[row.id]}`) : null,
+              ),
+            ),
           ),
-        ),
-      ),
       host && controls
         ? h(
             'div',
@@ -1053,8 +1069,18 @@ export class GameNight {
       if (won) buzz(200);
       body = phoneNote(
         won ? '🏆' : '🎉',
-        won ? 'You won!' : row ? `You came #${row.rank}` : 'Game over',
-        row ? `${row.score.toLocaleString()} points` : 'Look at the TV',
+        GAMES[room.game.id].scored === false
+          ? 'That’s a wrap!'
+          : won
+            ? 'You won!'
+            : row
+              ? `You came #${row.rank}`
+              : 'Game over',
+        GAMES[room.game.id].scored === false
+          ? 'Look at the TV'
+          : row
+            ? `${row.score.toLocaleString()} points`
+            : 'Look at the TV',
         'phone-result',
       );
     } else if (!room.game.players.includes(me.id)) {

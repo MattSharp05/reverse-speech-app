@@ -23,6 +23,8 @@ export interface GameInfo {
   blurb: string;
   players: string;
   minutes: string;
+  /** False for games played just for laughs (no winner screen). */
+  scored?: boolean;
 }
 
 export const GAMES: Record<GameId, GameInfo> = {
@@ -79,6 +81,7 @@ export const GAMES: Record<GameId, GameInfo> = {
     title: 'Telephone Doodle',
     tagline: 'Write. Draw. Guess. Repeat.',
     blurb: 'A phrase becomes a drawing becomes a guess becomes a drawing… then watch it fall apart.',
+    scored: false,
     players: '3–10 players',
     minutes: '15–20 min',
   },
@@ -144,7 +147,40 @@ function updateTimers(): void {
   lastTickSecond = lowest;
 }
 
-setInterval(updateTimers, 200);
+/**
+ * Sends what's on screen when time runs out (the player didn't press submit): registered by a
+ * screen with its phase's deadline, fired once a little before it so it reaches the host in time.
+ * Every re-render of the screen registers again; `clearAutoSubmits` drops the stale ones.
+ */
+export const AUTO_SUBMIT_LEAD_MS = 1500;
+const autoSubmits = new Map<string, { deadline: number; fire: () => void }>();
+const autoFired = new Set<string>();
+
+export function autoSubmit(key: string, deadline: number | null, paused: boolean, fire: () => void): void {
+  if (deadline === null || paused) return;
+  // Keyed by the deadline too: a new game or step never collides with an old one.
+  const id = `${key}@${deadline}`;
+  if (!autoFired.has(id)) autoSubmits.set(id, { deadline, fire });
+}
+
+export function clearAutoSubmits(): void {
+  autoSubmits.clear();
+}
+
+function runAutoSubmits(): void {
+  const now = clock();
+  for (const [key, a] of autoSubmits) {
+    if (now < a.deadline - AUTO_SUBMIT_LEAD_MS) continue;
+    autoSubmits.delete(key);
+    autoFired.add(key);
+    a.fire();
+  }
+}
+
+setInterval(() => {
+  updateTimers();
+  runAutoSubmits();
+}, 200);
 export const refreshTimers = updateTimers;
 
 /** Text typed on this device, by field, so a re-render never loses it. */

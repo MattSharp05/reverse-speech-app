@@ -56,6 +56,11 @@ export function drawingView(strokes: Drawing | null, testId = 'drawing'): HTMLEl
 
 const pads = new Map<string, { strokes: Drawing; color: number; size: number }>();
 
+/** What's drawn on the pad `key` so far (copied), or an empty drawing. */
+export function padStrokes(key: string): Drawing {
+  return (pads.get(key)?.strokes ?? []).map((s) => ({ ...s, p: [...s.p] }));
+}
+
 const coordCount = (strokes: Drawing) => strokes.reduce((n, s) => n + s.p.length, 0);
 
 /**

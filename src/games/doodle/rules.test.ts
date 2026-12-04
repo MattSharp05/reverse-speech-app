@@ -79,22 +79,19 @@ describe('telephone doodle', () => {
     expect(doodle.act(s, 'p0', { type: 'draw', drawing: line }, ctx)).toBe(s);
   });
 
-  it('plays back each chain, then votes for a favourite entry (not your own)', () => {
+  it('plays every chain back entry by entry, with no voting and no scores', () => {
     const { ctx, s: s0 } = setup(3, 3);
     let s = s0;
     for (let k = 0; k < 3; k++) s = playStep(s, ctx);
     expect(s.phase).toBe('show');
-    while (s.phase === 'show') s = doodle.advance(s, ctx);
-    expect(s.phase).toBe('vote');
-    const chain = s.chains[s.chain]!;
-    const voter = chain[1]!.author;
-    const own = chain.findIndex((e) => e.author === voter);
-    expect(doodle.act(s, voter, { type: 'vote', entry: own }, ctx)).toBe(s);
-    expect(doodle.act(s, voter, { type: 'vote', entry: 0 }, ctx)).toBe(s); // the starting phrase isn't up
-    const target = chain.findIndex((e, i) => i > 0 && e.author !== voter);
-    s = doodle.act(s, voter, { type: 'vote', entry: target }, ctx);
-    s = doodle.advance(s, ctx);
-    expect(s.scores[chain[target]!.author]).toBe(500);
-    while (!doodle.done(s)) s = doodle.advance(s, ctx);
+    const seen: string[] = [];
+    while (!doodle.done(s)) {
+      const view = doodle.view(s) as { chain: number; entries: unknown[] };
+      seen.push(`${view.chain}:${view.entries.length}`);
+      expect(doodle.act(s, 'p0', { type: 'vote', entry: 1 }, ctx)).toBe(s);
+      s = doodle.advance(s, ctx);
+    }
+    expect(seen).toEqual(['0:1', '0:2', '0:3', '1:1', '1:2', '1:3', '2:1', '2:2', '2:3']);
+    expect(Object.values(s.scores).every((n) => n === 0)).toBe(true);
   });
 });

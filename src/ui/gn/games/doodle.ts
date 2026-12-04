@@ -2,8 +2,8 @@ import { unpackDrawing } from '../../../games/doodle/pack';
 import { DOODLE_MAX_COORDS, TEXT_MAX } from '../../../games/doodle/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { avatar, draftInput, drafts, nameTag, scoreList, waitingRow } from '../core';
-import { drawingView, drawPad } from './canvas';
+import { autoSubmit, avatar, draftInput, drafts, nameTag, waitingRow } from '../core';
+import { drawingView, drawPad, padStrokes } from './canvas';
 import { answerBox, lookUp, phoneHead, phoneNote, tvHead } from './common';
 import { buzz, play } from '../sound';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
@@ -17,7 +17,7 @@ interface EntryView {
 }
 
 interface View {
-  phase: 'write' | 'draw' | 'guess' | 'show' | 'vote' | 'done';
+  phase: 'write' | 'draw' | 'guess' | 'show' | 'done';
   deadline: number | null;
   step: number;
   steps: number;
@@ -35,8 +35,6 @@ interface Priv {
   suggestion: string | null;
   text: string | null;
   drawing: string | null;
-  votable: number[];
-  vote: number | null;
 }
 
 const stepKicker = (v: View) => `Step ${v.step + 1} of ${v.steps}`;
@@ -89,8 +87,7 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
         h('div', { class: 'gn-big-icon', 'aria-hidden': 'true' }, '🤔'),
         waitingRow(room, v.waiting, 'Still guessing:'),
       );
-    case 'show':
-    case 'vote': {
+    case 'show': {
       const entries = v.entries ?? [];
       const starter = v.starter ? players.get(v.starter) : undefined;
       const latest = entries.length - 1;
@@ -99,31 +96,29 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
         { class: 'gn-stage' },
         tvHead(
           `Chain ${v.chain + 1} of ${v.chains}`,
-          v.phase === 'vote'
-            ? 'Vote for your favourite moment!'
-            : h('span', {}, nameTag(starter), '’s chain'),
-          v.phase === 'vote' ? v.deadline : null,
+          h('span', {}, nameTag(starter), '’s chain'),
+          null,
           paused,
         ),
         h(
           'div',
-          { class: `gn-chain${v.phase === 'vote' ? ' all' : ''}` },
-          entries.map((e, i) => entryCard(e, players, v.phase === 'show' && i === latest, i)),
+          { class: 'gn-chain' },
+          entries.map((e, i) => entryCard(e, players, i === latest, i)),
         ),
-        v.phase === 'vote' ? waitingRow(room, v.waiting, 'Still voting:') : null,
       );
     }
     case 'done':
       return h(
         'section',
-        { class: 'gn-stage' },
-        tvHead('Telephone Doodle', 'Scores', null, paused),
-        scoreList(room, v.scores, v.gained),
+        { class: 'gn-stage center' },
+        h('p', { class: 'gn-kicker' }, 'Telephone Doodle'),
+        h('h1', { class: 'gn-huge' }, 'That’s a wrap!'),
+        h('p', { class: 'gn-lead' }, `${v.chains} chains, zero accurate drawings.`),
       );
   }
 }
 
-function phone({ view: v, priv, send, paused, sending, players }: PhoneCtx<View, Priv>): HTMLElement {
+function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): HTMLElement {
   if (!priv) return phoneNote('⏳', 'One moment…');
   const working = v.phase === 'write' || v.phase === 'draw' || v.phase === 'guess';
   if (working && priv.done) return phoneNote('📨', 'Passed on!', 'Waiting for everyone else.', 'passed');
@@ -131,6 +126,12 @@ function phone({ view: v, priv, send, paused, sending, players }: PhoneCtx<View,
     case 'write': {
       const key = 'doodle-start';
       const input = draftInput(key, {});
+      // Time's up: what's typed goes, or the suggestion.
+      autoSubmit('doodle-write', v.deadline, paused, () => {
+        const text = (drafts.get(key) ?? '').trim() || priv.suggestion;
+        drafts.delete(key);
+        if (text) send({ type: 'write', text });
+      });
       return h(
         'div',
         { class: 'gn-phone-stack' },
@@ -168,17 +169,29 @@ function phone({ view: v, priv, send, paused, sending, players }: PhoneCtx<View,
         }),
       );
     }
-    case 'draw':
+    case 'draw': {
+      const key = `doodle-${v.step}`;
+      // Time's up: whatever is drawn goes (the host fills in a blank if nothing is).
+      autoSubmit(`${key}-draw`, v.deadline, paused, () => {
+        const drawing = padStrokes(key);
+        if (drawing.length) send({ type: 'draw', drawing });
+      });
       return h(
         'div',
         { class: 'gn-phone-stack' },
         phoneHead('Draw this', v.deadline, paused),
         h('p', { class: 'gn-prompt small', 'data-testid': 'prompt' }, priv.text ?? '???'),
-        drawPad(`doodle-${v.step}`, (drawing) => send({ type: 'draw', drawing }), sending, DOODLE_MAX_COORDS),
+        drawPad(key, (drawing) => send({ type: 'draw', drawing }), sending, DOODLE_MAX_COORDS),
       );
+    }
     case 'guess': {
       const drawing = priv.drawing !== null ? unpackDrawing(priv.drawing) : null;
       const key = `doodle-guess-${v.step}`;
+      autoSubmit(`${key}-auto`, v.deadline, paused, () => {
+        const text = (drafts.get(key) ?? '').trim();
+        drafts.delete(key);
+        if (text) send({ type: 'guess', text });
+      });
       return h(
         'div',
         { class: 'gn-phone-stack' },
@@ -199,46 +212,6 @@ function phone({ view: v, priv, send, paused, sending, players }: PhoneCtx<View,
             send({ type: 'guess', text });
           },
         }),
-      );
-    }
-    case 'vote': {
-      if (priv.vote !== null) return phoneNote('🗳️', 'Vote in!', null, 'voted');
-      if (!priv.votable.length) return lookUp();
-      const entries = v.entries ?? [];
-      return h(
-        'div',
-        { class: 'gn-phone-stack' },
-        phoneHead('Your favourite moment', v.deadline, paused),
-        h(
-          'div',
-          { class: 'gn-choices' },
-          priv.votable.map((i) => {
-            const e = entries[i]!;
-            const drawing = e.drawing !== null ? unpackDrawing(e.drawing) : null;
-            return h(
-              'button',
-              {
-                class: 'gn-choice',
-                type: 'button',
-                disabled: sending,
-                'data-testid': `doodle-vote-${i}`,
-                onclick: () => {
-                  play('submit');
-                  buzz();
-                  send({ type: 'vote', entry: i });
-                },
-              },
-              e.kind === 'drawing' && drawing?.length
-                ? drawingView(drawing, 'vote-drawing')
-                : h('span', {}, e.kind === 'drawing' ? '(blank drawing)' : `“${e.text}”`),
-              h(
-                'small',
-                {},
-                `${players.get(e.author)?.name ?? 'Someone'} ${e.kind === 'drawing' ? 'drew' : 'guessed'}`,
-              ),
-            );
-          }),
-        ),
       );
     }
     default:

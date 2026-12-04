@@ -355,17 +355,18 @@ test('Hot Takes: pick a player, rate a take', async ({ context }) => {
   await skipToResults(tv);
 });
 
-test('Telephone Doodle: write, draw, guess, play back, vote', async ({ context }) => {
+test('Telephone Doodle: write, draw, guess, play back; time up sends what’s drawn', async ({ context }) => {
+  // Controllable time, so the drawing timer can run out without waiting for it.
+  await context.clock.install();
   const { tv, phones } = await openRoom(context, ['Ann', 'Bo', 'Cy']);
-  await startGame(tv, 'doodle');
+  await startGame(tv, 'doodle', { drawSecs: '45' });
   await phones[0]!.getByTestId('doodle-write-input').fill('a snail on a skateboard');
   await phones[0]!.getByTestId('doodle-write-submit').click();
   for (const phone of phones.slice(1)) await phone.getByTestId('use-suggestion').click();
 
-  // Someone else draws Ann's phrase.
-  await expect(phones.filter((p) => p !== phones[0]).length).toBe(2);
+  // Someone else draws Ann's phrase. Everyone draws; Cy never presses submit.
   let drew = 0;
-  for (const phone of phones) {
+  for (const [i, phone] of phones.entries()) {
     await expect(phone.getByTestId('pad')).toBeVisible();
     if ((await phone.getByTestId('prompt').textContent()) === 'a snail on a skateboard') drew++;
     const box = (await phone.getByTestId('pad').boundingBox())!;
@@ -373,25 +374,45 @@ test('Telephone Doodle: write, draw, guess, play back, vote', async ({ context }
     await phone.mouse.down();
     for (let t = 1; t <= 15; t++) await phone.mouse.move(box.x + 40 + t * 15, box.y + 40 + t * 6);
     await phone.mouse.up();
-    await phone.getByTestId('draw-submit').click();
+    if (i < 2) await phone.getByTestId('draw-submit').click();
   }
   expect(drew).toBe(1);
+  await expect(phones[0]!.getByTestId('passed')).toBeVisible();
+  // Just past the moment phones send what's on screen (1.5 s before time's up)…
+  const { game } = await hostState<{ game: { state: { deadline: number } } }>(tv);
+  const left = game.state.deadline - (await tv.evaluate(() => Date.now()));
+  await context.clock.runFor(left - 1_000);
+  // …the message reaches the host in real time (it isn't on the test's clock)…
+  await expect
+    .poll(() =>
+      hostState<{ game: { state: { chains: unknown[][] } } }>(tv).then((r) =>
+        r.game.state.chains.every((c) => c.length === 2),
+      ),
+    )
+    .toBe(true);
+  // …then the timer runs out.
+  await context.clock.runFor(2_000);
+
+  // Cy's unfinished drawing went through: everyone has a real drawing to guess.
   for (const [i, phone] of phones.entries()) {
     await expect(phone.getByTestId('guess-drawing')).toBeVisible();
     await phone.getByTestId('doodle-guess-input').fill(`guess ${i}`);
     await phone.getByTestId('doodle-guess-submit').click();
   }
-  // The TV plays the first chain back, then everyone votes.
-  await expect(tv.getByTestId('entry').first()).toBeVisible();
-  while (!(await tv.getByText('Vote for your favourite moment!').isVisible()))
-    await tv.getByTestId('skip').click();
+  const state = await hostState<{
+    game: { state: { chains: { kind: string; drawing: unknown[] | null }[][] } };
+  }>(tv);
+  for (const chain of state.game.state.chains) expect(chain[1]!.drawing!.length).toBeGreaterThan(0);
+
+  // The TV plays each chain back entry by entry; no voting, no scores.
+  await expect(tv.getByTestId('entry')).toHaveCount(1);
+  await tv.getByTestId('skip').click();
+  await tv.getByTestId('skip').click();
   await expect(tv.getByTestId('entry')).toHaveCount(3);
-  for (const phone of phones) {
-    const vote = phone.locator('[data-testid^="doodle-vote-"]').first();
-    await expect(vote.or(phone.getByTestId('look-up'))).toBeVisible();
-    if (await vote.isVisible()) await vote.click();
-  }
+  for (const phone of phones) await expect(phone.locator('[data-testid^="doodle-vote-"]')).toHaveCount(0);
   await skipToResults(tv);
+  await expect(tv.getByTestId('winner')).toHaveText('That’s a wrap!');
+  await expect(tv.getByTestId('standings')).toHaveCount(0);
 });
 
 test('phones only: a host phone runs Bluff It and plays it, everyone sees the stage', async ({ context }) => {

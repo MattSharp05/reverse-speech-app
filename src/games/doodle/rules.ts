@@ -1,6 +1,5 @@
 import { deal, maturityOk } from '../../content/deal';
 import {
-  asInt,
   asRecord,
   secs,
   type Ctx,
@@ -10,7 +9,6 @@ import {
   type Timed,
 } from '../../platform/module';
 import { shuffle } from '../../platform/rng';
-import { addPoints } from '../../platform/scores';
 import { cleanText } from '../../platform/text';
 import { BOT_ANSWERS, pick, scribble } from '../bots';
 import { CANVAS_H, CANVAS_W, validDrawing, type Drawing } from '../sketch/rules';
@@ -19,20 +17,21 @@ import { packDrawing } from './pack';
 /**
  * Telephone Doodle: everyone writes a phrase; it passes to the next phone to draw, the next
  * guesses the drawing, the next draws that guess… Every chain is then played back on the TV,
- * and everyone votes for their favourite moment in it.
+ * entry by entry: no scores, just the laughs.
  */
 
 export const TEXT_MAX = 60;
 /** Doodles are smaller than Sketch It's: several travel in one message. */
 export const DOODLE_MAX_COORDS = 6000;
 const SHOW_ENTRY_MS = secs(4);
+/** The whole chain stays up a little longer before the next one. */
+const SHOW_LAST_MS = secs(8);
 
 export interface DoodleSettings {
   steps: number;
   writeSecs: number;
   drawSecs: number;
   guessSecs: number;
-  voteSecs: number;
   maturity: string;
   [key: string]: string | number;
 }
@@ -44,7 +43,7 @@ export interface Entry {
   drawing: Drawing | null;
 }
 
-export type DoodlePhase = 'write' | 'draw' | 'guess' | 'show' | 'vote' | 'done';
+export type DoodlePhase = 'write' | 'draw' | 'guess' | 'show' | 'done';
 
 export interface DoodleState extends Timed {
   phase: DoodlePhase;
@@ -57,11 +56,10 @@ export interface DoodleState extends Timed {
   order: PlayerId[];
   settings: DoodleSettings;
   chains: Entry[][];
-  /** The chain being shown / voted on, and how many of its entries are showing. */
+  /** The chain being shown, and how many of its entries are showing. */
   chain: number;
   shown: number;
   suggestions: Record<PlayerId, string>;
-  votes: Record<PlayerId, number>;
   scores: Record<PlayerId, number>;
   gained: Record<PlayerId, number>;
   used: string[];
@@ -108,27 +106,10 @@ function fillMissing(s: DoodleState): DoodleState {
   return { ...s, chains };
 }
 
-/** Entries in the current chain someone can vote for (not their own). */
-const votable = (s: DoodleState, voter: PlayerId) =>
-  s.chains[s.chain]!.map((e, i) => ({ e, i }))
-    .filter(({ e, i }) => i > 0 && e.author !== voter)
-    .map(({ i }) => i);
-
 function openShow(s: DoodleState, chain: number, ctx: Ctx): DoodleState {
   if (chain >= s.chains.length) return { ...s, chain: s.chains.length - 1, phase: 'done', deadline: null };
-  return { ...s, phase: 'show', chain, shown: 1, votes: {}, gained: {}, deadline: ctx.now + SHOW_ENTRY_MS };
-}
-
-function tallyVotes(s: DoodleState): DoodleState {
-  const scores = { ...s.scores };
-  const gained: Record<PlayerId, number> = {};
-  const chain = s.chains[s.chain]!;
-  for (const index of Object.values(s.votes)) {
-    const author = chain[index]!.author;
-    addPoints(scores, author, 500);
-    addPoints(gained, author, 500);
-  }
-  return { ...s, scores, gained };
+  const last = s.chains[chain]!.length <= 1;
+  return { ...s, phase: 'show', chain, shown: 1, deadline: ctx.now + (last ? SHOW_LAST_MS : SHOW_ENTRY_MS) };
 }
 
 function next(s: DoodleState, ctx: Ctx): DoodleState {
@@ -140,12 +121,12 @@ function next(s: DoodleState, ctx: Ctx): DoodleState {
       if (s.step + 1 < s.steps) return startStep({ ...filled, step: s.step + 1 }, ctx);
       return openShow(filled, 0, ctx);
     }
-    case 'show':
-      if (s.shown < s.chains[s.chain]!.length)
-        return { ...s, shown: s.shown + 1, deadline: ctx.now + SHOW_ENTRY_MS };
-      return { ...s, phase: 'vote', deadline: ctx.now + secs(s.settings.voteSecs) };
-    case 'vote':
-      return openShow(tallyVotes(s), s.chain + 1, ctx);
+    case 'show': {
+      const length = s.chains[s.chain]!.length;
+      if (s.shown >= length) return openShow(s, s.chain + 1, ctx);
+      const shown = s.shown + 1;
+      return { ...s, shown, deadline: ctx.now + (shown >= length ? SHOW_LAST_MS : SHOW_ENTRY_MS) };
+    }
     case 'done':
       return s;
   }
@@ -190,7 +171,6 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
       label: 'Writing time',
       options: [30, 45, 60].map((n) => ({ value: n, label: `${n}s` })),
     },
-    { key: 'voteSecs', label: 'Vote time', options: [15, 20, 30].map((n) => ({ value: n, label: `${n}s` })) },
     {
       key: 'maturity',
       label: 'Suggestions',
@@ -200,7 +180,7 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
       ],
     },
   ],
-  defaults: { steps: 6, drawSecs: 75, guessSecs: 40, writeSecs: 45, voteSecs: 20, maturity: 'family' },
+  defaults: { steps: 6, drawSecs: 75, guessSecs: 40, writeSecs: 45, maturity: 'family' },
 
   init(players, settings, ctx) {
     const order = shuffle(
@@ -224,7 +204,6 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
         writeSecs: Number(settings.writeSecs),
         drawSecs: Number(settings.drawSecs),
         guessSecs: Number(settings.guessSecs),
-        voteSecs: Number(settings.voteSecs),
       },
       chains: order.map(() => []),
       chain: 0,
@@ -232,7 +211,6 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
       suggestions: Object.fromEntries(
         order.map((id, i) => [id, ideas[i]?.text ?? 'A cat running for president']),
       ),
-      votes: {},
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       gained: {},
       used: ideas.map((p) => p.id),
@@ -264,22 +242,15 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
       const next1 = { ...s, chains };
       return ids(next1).every((id) => done(next1, id)) ? next(next1, ctx) : next1;
     }
-    if (s.phase === 'vote' && action.type === 'vote') {
-      const index = asInt(action.entry);
-      if (index === null || s.votes[from] !== undefined || !votable(s, from).includes(index)) return s;
-      const next1 = { ...s, votes: { ...s.votes, [from]: index } };
-      const voters = ids(next1).filter((id) => votable(next1, id).length > 0);
-      return voters.every((id) => next1.votes[id] !== undefined) ? next(next1, ctx) : next1;
-    }
     return s;
   },
 
   advance: (s, ctx) => next(s, ctx),
 
   view(s) {
-    const showing = s.phase === 'show' || s.phase === 'vote';
+    const showing = s.phase === 'show';
     const chain = showing ? s.chains[s.chain]! : [];
-    const visible = s.phase === 'vote' ? chain : chain.slice(0, s.shown);
+    const visible = chain.slice(0, s.shown);
     return {
       phase: s.phase,
       deadline: s.deadline,
@@ -290,13 +261,10 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
       /** Whose phrase started the chain on show. */
       starter: showing ? (chain[0]?.author ?? null) : null,
       entries: showing ? visible.map((e) => packEntry(e, true)) : null,
-      votes: s.phase === 'vote' ? Object.keys(s.votes) : null,
       waiting:
         s.phase === 'write' || s.phase === 'draw' || s.phase === 'guess'
           ? ids(s).filter((id) => !done(s, id))
-          : s.phase === 'vote'
-            ? ids(s).filter((id) => s.votes[id] === undefined && votable(s, id).length > 0)
-            : [],
+          : [],
       scores: s.scores,
       gained: s.gained,
     };
@@ -311,8 +279,6 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
       /** What to draw (draw step) or the drawing to guess (guess step, packed). */
       text: s.phase === 'draw' ? (previous?.text ?? null) : null,
       drawing: s.phase === 'guess' && previous?.drawing ? packDrawing(previous.drawing) : null,
-      votable: s.phase === 'vote' ? votable(s, id) : [],
-      vote: s.votes[id] ?? null,
     };
   },
 
@@ -321,10 +287,6 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
       if (s.phase === 'write') return { type: 'write', text: s.suggestions[bot] ?? pick(BOT_ANSWERS, rng) };
       if (s.phase === 'draw') return { type: 'draw', drawing: scribble(rng, CANVAS_W, CANVAS_H) };
       return { type: 'guess', text: pick(BOT_ANSWERS, rng) };
-    }
-    if (s.phase === 'vote' && s.votes[bot] === undefined) {
-      const options = votable(s, bot);
-      return options.length ? { type: 'vote', entry: pick(options, rng) } : null;
     }
     return null;
   },
