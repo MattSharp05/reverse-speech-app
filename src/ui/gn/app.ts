@@ -13,6 +13,7 @@ import { categories } from '../../content/deal';
 import { GAME_IDS, modules } from '../../games/registry';
 import { onlineAvailable, openChannel } from '../../net/channel';
 import type { GnMessage, PublicRoom } from '../../net/gnProtocol';
+import { bridge } from '../../net/bridge';
 import { HostRoom } from '../../net/host';
 import { PlayerClient } from '../../net/player';
 import type { GameId } from '../../platform/module';
@@ -98,7 +99,7 @@ const tabStorage: Pick<Storage, 'getItem' | 'setItem'> = {
 
 type View =
   | { name: 'home' }
-  | { name: 'join'; code: string }
+  | { name: 'join'; code: string; phonesOnly?: boolean }
   | { name: 'busy'; text: string }
   | { name: 'tv' }
   | { name: 'phone' };
@@ -131,7 +132,10 @@ export class GameNight {
     const params = new URLSearchParams(location.search);
     const tv = cleanGnCode(params.get('tv') ?? '');
     const join = cleanGnCode(params.get('join') ?? '');
+    const phones = cleanGnCode(params.get('phones') ?? '');
     if (tv && store.get(`gn:host:${tv}`)) void this.hostRoom(tv);
+    else if (phones && store.get(`gn:host:${phones}`))
+      void this.hostPhones(tabStorage.getItem('gn:name') ?? store.get('gn:name') ?? 'Host', phones);
     else if (join && tabStorage.getItem(`gn:me:${join}`))
       void this.joinRoom(join, tabStorage.getItem('gn:name') ?? store.get('gn:name') ?? 'Player');
     else if (join) this.go({ name: 'join', code: join });
@@ -143,10 +147,11 @@ export class GameNight {
     this.render(true);
   }
 
-  private setUrl(key: 'tv' | 'join' | null, code?: string): void {
+  private setUrl(key: 'tv' | 'join' | 'phones' | null, code?: string): void {
     const url = new URL(location.href);
     url.searchParams.delete('tv');
     url.searchParams.delete('join');
+    url.searchParams.delete('phones');
     if (key && code) url.searchParams.set(key, code);
     history.replaceState(null, '', url);
   }
@@ -178,8 +183,44 @@ export class GameNight {
     this.go({ name: 'tv' });
   }
 
+  /**
+   * Phones only: this phone hosts the room (rules, timers, bots) and plays in it too. Its
+   * player talks to the host through a local bridge on the room's one channel.
+   */
+  async hostPhones(name: string, code = newCode()): Promise<void> {
+    if (!onlineAvailable()) return toast('Online play isn’t set up (Supabase env vars missing).');
+    store.set('gn:name', name);
+    tabStorage.setItem('gn:name', name);
+    this.go({ name: 'busy', text: 'Setting up the room…' });
+    try {
+      this.library ??= await loadLibrary(safeStorage);
+      const link = bridge(await openChannel<GnMessage>(code, 'gn'));
+      this.host = await HostRoom.open({
+        code,
+        channel: link.host,
+        content: this.library,
+        storage: safeStorage,
+        phonesOnly: true,
+        onGameOver: (used) => rememberUsed(safeStorage, this.library!, used),
+      });
+      this.client = await PlayerClient.open({ code, name, channel: link.player, storage: tabStorage });
+    } catch {
+      toast('Couldn’t create the room. Check your connection and try again.');
+      return this.go({ name: 'home' });
+    }
+    setClipOwner(this.client.id);
+    startTicker(Date.now, false);
+    this.setUrl('phones', code);
+    this.host.subscribe(() => this.render());
+    this.client.subscribe(() => this.render());
+    keepAwake();
+    this.go({ name: 'phone' });
+  }
+
   private closeRoom(): void {
     if (!confirm('Close this Game Night room? Everyone will be disconnected.')) return;
+    this.client?.close();
+    this.client = null;
     this.host?.close();
     this.host = null;
     music.stopAll();
@@ -252,6 +293,9 @@ export class GameNight {
         game?.over ? room?.result : null,
         c.slot?.view,
         c.hasPending(),
+        // Phones only: the stage shows others' progress, and the host phone has the controls.
+        room?.phonesOnly ? room : null,
+        this.host ? [this.host.room.settings, this.host.room.selected] : null,
       ]);
     }
     return JSON.stringify(this.view);
@@ -298,6 +342,7 @@ export class GameNight {
   }
 
   private sounds(): void {
+    if (this.view.name !== 'tv') return; // phones-only rooms have no music for now
     const room = this.host?.publicRoom();
     if (!room) return;
     if (room.players.length > this.lastPlayers) play('join');
@@ -321,7 +366,7 @@ export class GameNight {
       case 'home':
         return this.home();
       case 'join':
-        return this.joinForm(this.view.code);
+        return this.view.phonesOnly ? this.phonesForm() : this.joinForm(this.view.code);
       case 'busy':
         return h(
           'div',
@@ -367,6 +412,16 @@ export class GameNight {
       },
       '📱 Join on my phone',
     );
+    const phonesBtn = h(
+      'button',
+      {
+        class: 'gn-btn big',
+        type: 'button',
+        'data-testid': 'phones-only',
+        onclick: () => this.go({ name: 'join', code: '', phonesOnly: true }),
+      },
+      '🤳 Phones only (no TV)',
+    );
     return h(
       'div',
       { class: 'gn-home' },
@@ -380,7 +435,11 @@ export class GameNight {
           { class: 'gn-lead' },
           'Open this on a laptop or TV to host. Friends join on their phones with the room code. No apps, no accounts.',
         ),
-        h('div', { class: 'gn-hero-actions' }, phoneSized ? [joinBtn, hostBtn] : [hostBtn, joinBtn]),
+        h(
+          'div',
+          { class: 'gn-hero-actions' },
+          phoneSized ? [joinBtn, phonesBtn, hostBtn] : [hostBtn, joinBtn, phonesBtn],
+        ),
       ),
       h(
         'section',
@@ -437,6 +496,43 @@ export class GameNight {
           ? h('span', { class: 'gn-card-cta' }, options.selected ? 'Selected ✓' : 'Select')
           : null,
       ),
+    );
+  }
+
+  /** Phones only: the host's name, then this phone makes the room. */
+  private phonesForm(): HTMLElement {
+    const nameInput = h('input', {
+      class: 'gn-input',
+      value: store.get('gn:name') ?? '',
+      placeholder: 'Your name',
+      maxLength: 14,
+      autocomplete: 'nickname',
+      enterKeyHint: 'go',
+      'data-testid': 'host-name',
+    });
+    const submit = () => {
+      const n = nameInput.value.trim();
+      if (!n) return toast('Enter your name.');
+      void this.hostPhones(n);
+    };
+    nameInput.addEventListener('keydown', (e) => e.key === 'Enter' && submit());
+    return h(
+      'div',
+      { class: 'gn-join' },
+      this.logo(true),
+      h('h1', {}, 'Phones only'),
+      h(
+        'p',
+        { class: 'gn-hint' },
+        'No TV needed: your phone runs the game and you play on it too. Everyone sees the game on their own phone. Keep this screen open while you play.',
+      ),
+      h('label', { class: 'gn-field' }, h('span', {}, 'Your name'), nameInput),
+      h(
+        'button',
+        { class: 'gn-btn primary big', type: 'button', onclick: submit, 'data-testid': 'create-phones' },
+        'Create room',
+      ),
+      h('button', { class: 'gn-link', type: 'button', onclick: () => this.go({ name: 'home' }) }, '‹ Back'),
     );
   }
 
@@ -638,42 +734,7 @@ export class GameNight {
     const selected = room.selected;
     const module = modules[selected];
     const enough = room.players.length >= module.minPlayers;
-    const settings = settingsFor(host.room, module);
-    const library = this.library!;
-    const kinds: Partial<Record<GameId, 'quip' | 'bluff' | 'sketch'>> = {
-      quip: 'quip',
-      bluff: 'bluff',
-      sketch: 'sketch',
-    };
-    const kind = kinds[selected];
-    const settingRows = module.settings.map((def) => {
-      const options =
-        def.key === 'category' && kind
-          ? [
-              { value: 'any', label: 'Everything' },
-              ...categories(library, kind).map((c) => ({
-                value: c,
-                label: c[0]!.toUpperCase() + c.slice(1),
-              })),
-            ]
-          : def.options;
-      const select = h(
-        'select',
-        { class: 'gn-select', 'data-testid': `setting-${def.key}` },
-        options.map((o) =>
-          h(
-            'option',
-            { value: String(o.value), selected: String(settings[def.key]) === String(o.value) },
-            o.label,
-          ),
-        ),
-      );
-      select.addEventListener('change', () => {
-        const option = options.find((o) => String(o.value) === select.value);
-        if (option) host.dispatch({ type: 'setting', game: selected, key: def.key, value: option.value });
-      });
-      return h('label', { class: 'gn-setting' }, h('span', {}, def.label), select);
-    });
+    const settingRows = this.settingsRows(room);
     const wins = room.wins;
     return h(
       'div',
@@ -769,8 +830,51 @@ export class GameNight {
     );
   }
 
-  private results(room: PublicRoom): HTMLElement {
+  /** The selected game's settings, as selects that change them (host only). */
+  private settingsRows(room: PublicRoom): HTMLElement[] {
     const host = this.host!;
+    const selected = room.selected;
+    const module = modules[selected];
+    const settings = settingsFor(host.room, module);
+    const library = this.library!;
+    const kinds: Partial<Record<GameId, 'quip' | 'bluff' | 'sketch'>> = {
+      quip: 'quip',
+      bluff: 'bluff',
+      sketch: 'sketch',
+    };
+    const kind = kinds[selected];
+    return module.settings.map((def) => {
+      const options =
+        def.key === 'category' && kind
+          ? [
+              { value: 'any', label: 'Everything' },
+              ...categories(library, kind).map((c) => ({
+                value: c,
+                label: c[0]!.toUpperCase() + c.slice(1),
+              })),
+            ]
+          : def.options;
+      const select = h(
+        'select',
+        { class: 'gn-select', 'data-testid': `setting-${def.key}` },
+        options.map((o) =>
+          h(
+            'option',
+            { value: String(o.value), selected: String(settings[def.key]) === String(o.value) },
+            o.label,
+          ),
+        ),
+      );
+      select.addEventListener('change', () => {
+        const option = options.find((o) => String(o.value) === select.value);
+        if (option) host.dispatch({ type: 'setting', game: selected, key: def.key, value: option.value });
+      });
+      return h('label', { class: 'gn-setting' }, h('span', {}, def.label), select);
+    });
+  }
+
+  private results(room: PublicRoom, controls = true): HTMLElement {
+    const host = this.host;
     const result = room.result;
     const players = playerMap(room);
     if (!result) return h('div', {});
@@ -807,30 +911,32 @@ export class GameNight {
           ),
         ),
       ),
-      h(
-        'div',
-        { class: 'gn-results-actions' },
-        h(
-          'button',
-          {
-            class: 'gn-btn primary big',
-            type: 'button',
-            'data-testid': 'play-again',
-            onclick: () => host.dispatch({ type: 'restart' }),
-          },
-          'Play again',
-        ),
-        h(
-          'button',
-          {
-            class: 'gn-btn big',
-            type: 'button',
-            'data-testid': 'to-lobby',
-            onclick: () => host.dispatch({ type: 'lobby' }),
-          },
-          'Back to Game Night',
-        ),
-      ),
+      host && controls
+        ? h(
+            'div',
+            { class: 'gn-results-actions' },
+            h(
+              'button',
+              {
+                class: 'gn-btn primary big',
+                type: 'button',
+                'data-testid': 'play-again',
+                onclick: () => host.dispatch({ type: 'restart' }),
+              },
+              'Play again',
+            ),
+            h(
+              'button',
+              {
+                class: 'gn-btn big',
+                type: 'button',
+                'data-testid': 'to-lobby',
+                onclick: () => host.dispatch({ type: 'lobby' }),
+              },
+              'Back to Game Night',
+            ),
+          )
+        : h('p', { class: 'gn-hint' }, 'The host picks what’s next.'),
     );
   }
 
@@ -920,7 +1026,11 @@ export class GameNight {
     const me = room?.players.find((p) => p.id === c.id);
     const banner = c.connected()
       ? null
-      : h('div', { class: 'gn-offline', 'data-testid': 'offline' }, 'Reconnecting to the TV…');
+      : h(
+          'div',
+          { class: 'gn-offline', 'data-testid': 'offline' },
+          room?.phonesOnly ? 'Reconnecting to the host’s phone…' : 'Reconnecting to the TV…',
+        );
     let body: HTMLElement;
     if (c.status === 'kicked') {
       body = phoneNote('🚪', 'You were removed from this room', null, 'kicked');
@@ -934,7 +1044,9 @@ export class GameNight {
         'joining',
       );
     } else if (!room.game) {
-      body = this.phoneLobby(room, me.id);
+      body = this.host ? this.phoneHostLobby(room, me.id) : this.phoneLobby(room, me.id);
+    } else if (room.phonesOnly && room.game.over) {
+      body = this.results(room, true);
     } else if (room.game.over) {
       const row = room.result?.standings.find((r) => r.id === me.id);
       const won = room.result?.winners.includes(me.id);
@@ -946,10 +1058,12 @@ export class GameNight {
         'phone-result',
       );
     } else if (!room.game.players.includes(me.id)) {
-      body = phoneNote('⏭️', 'Game in progress', 'You’ll be in the next one. Watch the TV!', 'spectating');
+      body = room.phonesOnly
+        ? this.stage(room)
+        : phoneNote('⏭️', 'Game in progress', 'You’ll be in the next one. Watch the TV!', 'spectating');
     } else {
       const ui = UIS[room.game.id];
-      body = ui.phone({
+      const controller = ui.phone({
         room,
         view: room.game.view,
         priv: c.slot?.view ?? null,
@@ -957,8 +1071,10 @@ export class GameNight {
         players: playerMap(room),
         paused: room.game.paused,
         sending: c.hasPending(),
+        phonesOnly: room.phonesOnly,
         send: (action) => c.dispatch({ type: 'play', action }),
       });
+      body = room.phonesOnly ? this.withStage(room, controller) : controller;
     }
     return h(
       'div',
@@ -974,7 +1090,184 @@ export class GameNight {
           title: c.connected() ? 'Connected' : 'Reconnecting',
         }),
       ),
+      this.host && room?.game && !room.game.over ? this.hostStrip(room) : null,
       h('div', { class: 'gn-phone-body' }, body),
+    );
+  }
+
+  /** Phones only: what the TV would show, sized for a phone. */
+  private stage(room: PublicRoom): HTMLElement {
+    const game = room.game!;
+    return h(
+      'div',
+      { class: 'gn-mini', 'data-testid': 'stage' },
+      UIS[game.id].tv({ room, view: game.view, players: playerMap(room), paused: game.paused }),
+    );
+  }
+
+  /**
+   * Phones only: the controller when there's something to do; otherwise ("look at the TV",
+   * "answer sent") a short note above the stage.
+   */
+  private withStage(room: PublicRoom, controller: HTMLElement): HTMLElement {
+    if (controller.querySelector('[data-testid="look-up"]') || controller.dataset.testid === 'look-up')
+      return this.stage(room);
+    if (controller.classList.contains('gn-note')) {
+      controller.classList.add('compact');
+      return h('div', { class: 'gn-phone-stack' }, controller, this.stage(room));
+    }
+    return controller;
+  }
+
+  /** Phones only: the host's pause / skip / end buttons during a game. */
+  private hostStrip(room: PublicRoom): HTMLElement {
+    const host = this.host!;
+    const paused = room.game!.paused;
+    return h(
+      'div',
+      { class: 'gn-host-strip' },
+      h('span', { class: 'gn-muted' }, 'Host'),
+      h(
+        'button',
+        {
+          class: 'gn-btn small',
+          type: 'button',
+          'data-testid': paused ? 'resume' : 'pause',
+          onclick: () => host.dispatch({ type: paused ? 'resume' : 'pause' }),
+        },
+        paused ? '▶ Resume' : '❚❚ Pause',
+      ),
+      h(
+        'button',
+        {
+          class: 'gn-btn small',
+          type: 'button',
+          'data-testid': 'skip',
+          onclick: () => host.dispatch({ type: 'skip' }),
+        },
+        'Skip ⏭',
+      ),
+      h(
+        'button',
+        {
+          class: 'gn-btn small',
+          type: 'button',
+          'data-testid': 'end-game',
+          onclick: () =>
+            confirm('End this game and go back to the lobby?') && host.dispatch({ type: 'lobby' }),
+        },
+        'End',
+      ),
+    );
+  }
+
+  /** Phones only: the host's lobby: invite, players, bots, pick a game, settings, start. */
+  private phoneHostLobby(room: PublicRoom, me: string): HTMLElement {
+    const host = this.host!;
+    const url = this.joinUrl(room.code);
+    const module = modules[room.selected];
+    const enough = room.players.length >= module.minPlayers;
+    const share = async () => {
+      if (navigator.share) {
+        await navigator
+          .share({ title: 'Game Night', text: `Join my Game Night! Room ${room.code}`, url })
+          .catch(() => undefined);
+      } else {
+        await navigator.clipboard?.writeText(url).then(
+          () => toast('Link copied'),
+          () => toast(url),
+        );
+      }
+    };
+    return h(
+      'div',
+      { class: 'gn-phone-stack', 'data-testid': 'host-lobby' },
+      h(
+        'section',
+        { class: 'gn-invite' },
+        h('div', { class: 'gn-qr small' }, qrSvg(url, `QR code to join room ${room.code}`)),
+        h(
+          'div',
+          {},
+          h('p', { class: 'gn-kicker' }, 'Room code'),
+          h('div', { class: 'gn-code small', 'data-testid': 'room-code' }, room.code),
+          h(
+            'button',
+            { class: 'gn-btn small', type: 'button', onclick: () => void share() },
+            '🔗 Share link',
+          ),
+        ),
+      ),
+      h(
+        'ul',
+        { class: 'gn-players', 'data-testid': 'players' },
+        room.players.map((p) =>
+          h(
+            'li',
+            { class: `gn-player${p.online ? '' : ' away'}`, style: `--pc:${colorOf(p)}` },
+            avatar(p, 'sm'),
+            h('span', { class: 'gn-player-name' }, p.name, p.id === me ? ' (you)' : ''),
+            p.bot ? h('span', { class: 'gn-bot' }, '🤖 bot') : null,
+            room.wins[p.id] ? h('span', { class: 'gn-trophy' }, `🏆 ${room.wins[p.id]}`) : null,
+            p.id === me
+              ? null
+              : h(
+                  'button',
+                  {
+                    class: 'gn-kick visible',
+                    type: 'button',
+                    'aria-label': `Remove ${p.name}`,
+                    onclick: () =>
+                      (p.bot || confirm(`Remove ${p.name} from the room?`)) &&
+                      host.dispatch({ type: 'kick', id: p.id }),
+                  },
+                  '✕',
+                ),
+          ),
+        ),
+      ),
+      h(
+        'button',
+        {
+          class: 'gn-btn small',
+          type: 'button',
+          disabled: room.players.length >= MAX_PLAYERS,
+          'data-testid': 'add-bot',
+          onclick: () => host.addBot(),
+        },
+        '🤖 Add a bot',
+      ),
+      h('h2', {}, 'Pick a game'),
+      h(
+        'div',
+        { class: 'gn-game-list' },
+        GAME_IDS.map((id) =>
+          h(
+            'button',
+            {
+              class: `gn-game-pick game-${id}${id === room.selected ? ' selected' : ''}`,
+              type: 'button',
+              'data-testid': `card-${id}`,
+              onclick: () => host.dispatch({ type: 'select', game: id }),
+            },
+            h('b', {}, GAMES[id].title),
+            h('small', {}, GAMES[id].tagline),
+          ),
+        ),
+      ),
+      h('div', { class: `gn-settings phone game-${room.selected}` }, this.settingsRows(room)),
+      h(
+        'button',
+        {
+          class: `gn-btn primary big game-${room.selected}`,
+          type: 'button',
+          disabled: !enough,
+          'data-testid': 'start-game',
+          onclick: () => host.dispatch({ type: 'start' }),
+        },
+        enough ? `Start ${GAMES[room.selected].title}` : `Need ${module.minPlayers} players (add bots?)`,
+      ),
+      h('button', { class: 'gn-link', type: 'button', onclick: () => this.closeRoom() }, 'Close room'),
     );
   }
 
@@ -1000,7 +1293,7 @@ export class GameNight {
       h(
         'p',
         { class: 'gn-hint' },
-        `${room.players.length} player${room.players.length === 1 ? '' : 's'} here. The host is picking a game: `,
+        `${room.players.length} player${room.players.length === 1 ? '' : 's'} here. ${room.phonesOnly ? 'The host is picking a game on their phone' : 'The host is picking a game'}: `,
         h('b', {}, GAMES[room.selected].title),
         '.',
       ),
@@ -1012,6 +1305,16 @@ export class GameNight {
       ),
     );
   }
+}
+
+/** Keeps the host phone's screen on (a locked phone pauses the room for everyone). */
+function keepAwake(): void {
+  const nav = navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<unknown> } };
+  if (!nav.wakeLock) return;
+  const request = () => void nav.wakeLock!.request('screen').catch(() => undefined);
+  request();
+  // The lock drops when the page is hidden; take it again on return.
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && request());
 }
 
 /** Each game's card illustration: simple shapes in its colours. */

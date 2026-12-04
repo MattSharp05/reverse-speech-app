@@ -37,6 +37,14 @@ Phones need **HTTPS** for the microphone (Reverse) and for sealed messages, so p
 Vercel deployment. Locally, open `/?net=local` in several tabs of one browser: one hosts, the
 others join (no server needed).
 
+### No TV? Phones only
+
+Tap **🤳 Phones only (no TV)** on the home page. Your phone creates the room, runs the game and
+you play on it too; friends join with the code, QR or 🔗 Share link. Every phone shows what the
+TV would (prompts, drawings, reveals, scores) and the host phone has Pause / Skip / End.
+Keep the host's screen open: if it locks, the game pauses until it's back (it stays awake while
+hosting where the phone allows). No music in this mode for now.
+
 ## Run it
 
 ```sh

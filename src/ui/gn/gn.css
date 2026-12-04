@@ -2108,3 +2108,236 @@ body.gn textarea:focus {
   width: 6.5em;
   accent-color: var(--a, var(--accent));
 }
+
+/* ---------- Phones only ---------- */
+
+/* The stage (what the TV would show), squeezed onto a phone. */
+.gn-mini {
+  font-size: 13.5px;
+  margin: 0 -4px;
+}
+
+.gn-mini .gn-stage {
+  padding: 4px 0 16px;
+  gap: 14px;
+}
+
+.gn-mini .gn-tv-head {
+  gap: 12px;
+}
+
+.gn-mini .gn-tv-title {
+  font-size: 1.75em;
+  max-width: none;
+}
+
+.gn-mini .gn-timer.big {
+  font-size: 1.15em;
+}
+
+.gn-mini .gn-huge {
+  font-size: 2.6em;
+}
+
+.gn-mini .gn-big-icon {
+  font-size: 3.2em;
+}
+
+.gn-mini .gn-lead {
+  font-size: 1.1em;
+}
+
+.gn-mini .gn-versus,
+.gn-mini .gn-versus.many,
+.gn-mini .gn-sketch-row,
+.gn-mini .gn-options,
+.gn-mini .gn-attempts {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.gn-mini .gn-versus:not(.many) .gn-answer-text {
+  font-size: 1.5em;
+}
+
+.gn-mini .gn-answer-card {
+  padding: 1em 1.1em;
+  min-height: 0;
+}
+
+.gn-mini .gn-option p {
+  font-size: 1.2em;
+}
+
+.gn-mini .gn-clues {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gn-mini .gn-clue-text {
+  font-size: 1.25em;
+}
+
+.gn-mini .gn-bar-row {
+  grid-template-columns: 7em 1fr;
+}
+
+.gn-mini .gn-bar-row .gn-votes {
+  grid-column: 1 / -1;
+}
+
+.gn-mini .gn-scale {
+  gap: 2px;
+}
+
+.gn-mini .gn-scale-n {
+  font-size: 0.9em;
+}
+
+.gn-mini .gn-chain .gn-entry,
+.gn-mini .gn-chain .gn-entry.big,
+.gn-mini .gn-chain.all .gn-entry {
+  width: 100%;
+}
+
+.gn-mini .gn-scores li {
+  font-size: 1.15em;
+}
+
+.gn-mini .gn-banner {
+  font-size: 1.2em;
+}
+
+.gn-mini .gn-steps {
+  font-size: 1.15em;
+}
+
+.gn-phone .gn-results {
+  padding: 8px 0 24px;
+  font-size: 14px;
+}
+
+.gn-phone .gn-results .gn-huge {
+  font-size: 2.6em;
+}
+
+.gn-note.compact {
+  flex-direction: row;
+  padding: 10px 14px;
+  margin: 0;
+  gap: 12px;
+  text-align: left;
+  background: var(--surface);
+  border-radius: 14px;
+  justify-content: flex-start;
+}
+
+.gn-note.compact .gn-note-emoji {
+  font-size: 1.8em;
+  animation: none;
+}
+
+.gn-note.compact h2 {
+  font-size: 1.1em;
+}
+
+.gn-note.compact p {
+  font-size: 0.95em;
+}
+
+.gn-host-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.9em;
+}
+
+.gn-host-strip .gn-btn {
+  flex: 1;
+}
+
+.gn-invite {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px;
+}
+
+.gn-invite > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.gn-qr.small {
+  width: 7.5em;
+  max-width: 7.5em;
+  padding: 0.35em;
+  border-radius: 10px;
+  flex: none;
+}
+
+.gn-code.small {
+  font-size: 2.4em;
+  padding: 0.05em 0;
+}
+
+.gn-kick.visible {
+  opacity: 1;
+}
+
+.gn-game-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gn-game-pick {
+  appearance: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-left: 5px solid var(--a);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  min-height: 60px;
+}
+
+.gn-game-pick small {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+.gn-game-pick.selected {
+  border-color: var(--a);
+  background: color-mix(in srgb, var(--a) 14%, var(--surface));
+}
+
+.gn-settings.phone {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gn-settings.phone .gn-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.gn-phone-stack > .gn-drawing {
+  animation: none;
+  border-radius: 14px;
+}

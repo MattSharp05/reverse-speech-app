@@ -137,7 +137,9 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
   }
 }
 
-function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): HTMLElement {
+function phone({ view: v, priv, send, paused, sending, phonesOnly }: PhoneCtx<View, Priv>): HTMLElement {
+  // No TV: the drawing has to be on the phone.
+  const drawing = () => (phonesOnly ? drawingView(v.drawing, 'phone-drawing') : null);
   if (!priv) return phoneNote('⏳', 'One moment…');
   switch (v.phase) {
     case 'draw':
@@ -159,7 +161,12 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
         'div',
         { class: 'gn-phone-stack' },
         phoneHead('Write a fake title', v.deadline, paused),
-        h('p', { class: 'gn-hint' }, 'Look at the drawing on the TV. What could it be?'),
+        drawing(),
+        h(
+          'p',
+          { class: 'gn-hint' },
+          phonesOnly ? 'What could it be?' : 'Look at the drawing on the TV. What could it be?',
+        ),
         priv.rejected === 'truth'
           ? h(
               'p',
@@ -189,6 +196,7 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
         'div',
         { class: 'gn-phone-stack' },
         phoneHead('Which is the real title?', v.deadline, paused),
+        drawing(),
         h(
           'div',
           { class: 'gn-choices' },

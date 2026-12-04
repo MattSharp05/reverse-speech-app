@@ -60,3 +60,31 @@ export async function skipToResults(tv: Page): Promise<void> {
   }
   await expect(tv.getByTestId('winner')).toBeVisible();
 }
+
+/** Phones only: a host phone that also plays, and friends' phones joined to it. */
+export async function openPhonesRoom(
+  context: BrowserContext,
+  names: string[],
+): Promise<{ host: Page; friends: Page[]; code: string }> {
+  const host = await context.newPage();
+  await host.setViewportSize({ width: 390, height: 844 });
+  host.on('dialog', (d) => void d.accept());
+  await host.goto('/?net=local');
+  await host.getByTestId('phones-only').click();
+  await host.getByTestId('host-name').fill('Hostie');
+  await host.getByTestId('create-phones').click();
+  await expect(host.getByTestId('host-lobby')).toBeVisible();
+  const code = (await host.getByTestId('room-code').textContent())!.trim();
+  const friends: Page[] = [];
+  for (const name of names) {
+    const phone = await context.newPage();
+    await phone.setViewportSize({ width: 390, height: 844 });
+    await phone.goto(`/?net=local&join=${code}`);
+    await phone.getByTestId('join-name').fill(name);
+    await phone.getByTestId('join').click();
+    await expect(phone.getByTestId('phone-lobby')).toBeVisible();
+    friends.push(phone);
+  }
+  await expect(host.getByTestId('players').locator('li')).toHaveCount(names.length + 1);
+  return { host, friends, code };
+}

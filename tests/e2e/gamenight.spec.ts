@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { record } from './helpers';
-import { hostState, openRoom, skipToResults, startGame } from './gamenight';
+import { hostState, openPhonesRoom, openRoom, skipToResults, startGame } from './gamenight';
 
 // Game Night runs one TV and several phones as pages of one browser, talking over
 // BroadcastChannel (`?net=local`): the same messages Supabase would carry. The TV is a desktop
@@ -392,4 +392,60 @@ test('Telephone Doodle: write, draw, guess, play back, vote', async ({ context }
     if (await vote.isVisible()) await vote.click();
   }
   await skipToResults(tv);
+});
+
+test('phones only: a host phone runs Bluff It and plays it, everyone sees the stage', async ({ context }) => {
+  const { host, friends } = await openPhonesRoom(context, ['Ann', 'Bo']);
+  const phones = [host, ...friends];
+  await host.getByTestId('card-bluff').click();
+  await host.getByTestId('setting-questions').selectOption('4');
+  await host.getByTestId('start-game').click();
+  for (const [i, phone] of phones.entries()) {
+    await phone.getByTestId('lie-input').fill(`phone lie ${i}`);
+    await phone.getByTestId('lie-submit').click();
+  }
+  // Picking happens on every phone, the host's included.
+  await phonesReady(phones, ['pick-0', 'pick-1', 'pick-2', 'pick-3'], 3);
+  for (const phone of phones) await clickFirstEnabled(phone, ['pick-0', 'pick-1', 'pick-2', 'pick-3']);
+  // No TV: the reveal is on the phones.
+  for (const phone of phones) await expect(phone.getByTestId('stage').getByText('THE TRUTH')).toBeVisible();
+
+  // The host phone survives a reload: same room, same player, still hosting.
+  await host.reload();
+  await expect(host.getByTestId('skip')).toBeVisible();
+  await expect(host.getByTestId('stage').or(host.getByTestId('lie-input'))).toBeVisible();
+
+  for (let i = 0; i < 40 && !(await host.getByTestId('winner').isVisible()); i++)
+    await host.getByTestId('skip').click();
+  for (const phone of phones) await expect(phone.getByTestId('standings').locator('li')).toHaveCount(3);
+  await expect(friends[0]!.getByTestId('play-again')).toHaveCount(0); // only the host decides
+  await host.getByTestId('to-lobby').click();
+  await expect(host.getByTestId('host-lobby')).toBeVisible();
+  await expect(friends[0]!.getByTestId('phone-lobby')).toBeVisible();
+});
+
+test('phones only: Sketch It puts the drawing on the phones, bots fill in', async ({ context }) => {
+  const { host, friends } = await openPhonesRoom(context, ['Ann']);
+  await host.getByTestId('add-bot').click();
+  await host.getByTestId('card-sketch').click();
+  await host.getByTestId('start-game').click();
+  for (const phone of [host, ...friends]) {
+    const box = (await phone.getByTestId('pad').boundingBox())!;
+    await phone.mouse.move(box.x + 40, box.y + 40);
+    await phone.mouse.down();
+    for (let t = 1; t <= 12; t++) await phone.mouse.move(box.x + 40 + t * 15, box.y + 40 + t * 8);
+    await phone.mouse.up();
+    await phone.getByTestId('draw-submit').click();
+  }
+  // Whoever isn't the artist sees the drawing above the caption box.
+  await expect
+    .poll(
+      async () =>
+        (await host.getByTestId('phone-drawing').count()) +
+        (await friends[0]!.getByTestId('phone-drawing').count()),
+      {
+        timeout: 20_000,
+      },
+    )
+    .toBeGreaterThan(0);
 });

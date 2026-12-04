@@ -4,6 +4,7 @@ import type { Channel } from './channel';
 import type { GnMessage } from './gnProtocol';
 import { AWAY_MS, HostRoom } from './host';
 import { PlayerClient } from './player';
+import { bridge } from './bridge';
 
 /** Everyone else hears each message (structured-cloned), unless their link is cut. */
 class Hub {
@@ -220,5 +221,45 @@ describe('Game Night networking', () => {
     await settle();
     await vi.advanceTimersByTimeAsync(1000);
     expect((host.room.game!.state as unknown as { phase: string }).phase).toBe('pick');
+  });
+
+  it('phones only: one phone hosts and plays through a bridge, others join as usual', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const hub = new Hub();
+    const ctx = testCtx(3);
+    const link = bridge(hub.channel());
+    const host = await HostRoom.open({
+      code: 'PHNE',
+      channel: link.host,
+      content: ctx.content,
+      rng: ctx.rng,
+      phonesOnly: true,
+    });
+    const me = await PlayerClient.open({
+      code: 'PHNE',
+      name: 'Host',
+      channel: link.player,
+      storage: new MemoryStorage(),
+    });
+    const friend = await PlayerClient.open({
+      code: 'PHNE',
+      name: 'Bo',
+      channel: hub.channel(),
+      storage: new MemoryStorage(),
+    });
+    await settle();
+    expect(host.room.players.map((p) => p.name)).toEqual(['Host', 'Bo']);
+    expect(me.status).toBe('joined');
+    expect(friend.room?.phonesOnly).toBe(true);
+    host.dispatch({ type: 'select', game: 'bluff' });
+    host.dispatch({ type: 'start' });
+    await settle();
+    me.dispatch({ type: 'play', action: { type: 'lie', text: 'from the host phone' } });
+    friend.dispatch({ type: 'play', action: { type: 'lie', text: 'from a friend' } });
+    await settle();
+    expect((host.room.game!.state as unknown as { phase: string }).phase).toBe('pick');
+    expect(me.hasPending()).toBe(false);
+    // The host's own player still gets only its own private view, sealed like anyone's.
+    expect((me.slot?.view as { lie: string }).lie).toBe('from the host phone');
   });
 });

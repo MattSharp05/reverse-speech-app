@@ -37,6 +37,8 @@ export interface RoomState {
   wins: Record<PlayerId, number>;
   /** Paused since (host ms), or null. */
   paused: number | null;
+  /** No TV: one phone hosts and plays, and every phone shows what the TV would. */
+  phonesOnly?: boolean;
 }
 
 export type RoomAction =
@@ -60,8 +62,9 @@ export const PLAYER_ACTIONS: ReadonlySet<RoomAction['type']> = new Set(['rename'
 
 export type Modules = Readonly<Record<GameId, GameModule>>;
 
-export function newRoom(code: string): RoomState {
+export function newRoom(code: string, phonesOnly = false): RoomState {
   return {
+    ...(phonesOnly ? { phonesOnly: true } : {}),
     code,
     players: [],
     kicked: [],

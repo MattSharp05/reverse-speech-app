@@ -56,6 +56,8 @@ export interface PublicRoom {
   } | null;
   result: GameResult | null;
   wins: Record<PlayerId, number>;
+  /** No TV: phones show the stage themselves. */
+  phonesOnly: boolean;
 }
 
 /** One player's sealed slot. */

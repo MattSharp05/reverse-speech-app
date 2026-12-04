@@ -15,6 +15,7 @@ const room = (
   game: id ? { id, players: [], over: false, paused: false, view: { phase }, ...extra } : null,
   result: null,
   wins: {},
+  phonesOnly: false,
 });
 
 describe('music scenes', () => {

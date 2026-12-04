@@ -49,6 +49,8 @@ export interface HostOptions {
   onGameOver?: (used: string[]) => void;
   /** How long bots "think" before each move, ms (random in this range). */
   botDelay?: [number, number];
+  /** A new room is phones-only (a reloaded one keeps what it was). */
+  phonesOnly?: boolean;
 }
 
 /** Bots wait this long (random in between) before each move, ms. */
@@ -106,7 +108,7 @@ export class HostRoom {
   private constructor(private readonly options: HostOptions) {
     this.now = options.now ?? Date.now;
     this.modules = options.modules ?? allModules;
-    this.room = newRoom(options.code);
+    this.room = newRoom(options.code, options.phonesOnly);
   }
 
   static async open(options: HostOptions): Promise<HostRoom> {
@@ -157,6 +159,7 @@ export class HostRoom {
         : null,
       result: r.result,
       wins: r.wins,
+      phonesOnly: r.phonesOnly === true,
     };
   }
 
@@ -168,7 +171,7 @@ export class HostRoom {
     return {
       acked: this.members.get(id)?.acked ?? [],
       view: playing ? module.privateView(game.state, id) : null,
-      clips: playing ? (module.playerClips?.(game.state, id) ?? []) : [],
+      clips: playing ? [...(module.playerClips?.(game.state, id) ?? []), ...this.sharedClips()] : [],
     };
   }
 
@@ -177,6 +180,14 @@ export class HostRoom {
     const taken = this.room.players.map((p) => p.name);
     const name = BOT_NAMES.find((n) => !taken.includes(n)) ?? 'Bot';
     this.apply({ type: 'addBot', id: `bot-${randomId(this.options.rng ?? Math.random, 6)}`, name });
+  }
+
+  /** Phones-only reveals play everyone's clips on every phone (the TV would have played them). */
+  private sharedClips(): string[] {
+    const game = this.room.game;
+    if (!this.room.phonesOnly || !game) return [];
+    const phase = (this.modules[game.id].view(game.state) as { phase?: string }).phase;
+    return phase === 'reveal' ? (this.modules[game.id].clips?.(game.state) ?? []) : [];
   }
 
   close(): void {

@@ -2,7 +2,9 @@
 
 Jackbox-style party games: one TV/laptop hosts, phones are controllers. Seven games: Reverse
 (party version of Esrever), Quip Battle, Bluff It, Sketch It, Odd One Out, Hot Takes, Telephone
-Doodle (drawings travel packed: `games/doodle/pack.ts`). Classic two-player Esrever stays at
+Doodle (drawings travel packed: `games/doodle/pack.ts`). Phones-only mode (`?phones=CODE`): one
+phone runs `HostRoom` and plays through `net/bridge.ts`; phones show the TV view (`.gn-mini`
+stage) when there's nothing to do. Classic two-player Esrever stays at
 `?mode=classic`. Static site on Vercel; online uses Supabase Realtime Broadcast (no database).
 
 ## Stack

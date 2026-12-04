@@ -20,6 +20,8 @@ export interface PhoneCtx<V = unknown, P = unknown> {
   send(action: unknown): void;
   /** An action is still on its way to the TV. */
   sending: boolean;
+  /** No TV: this phone also shows the stage, so show what the player needs to see. */
+  phonesOnly?: boolean;
 }
 
 export interface GameUi {
