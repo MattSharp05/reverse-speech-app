@@ -42,7 +42,7 @@ import { hotTakesUi } from './games/hottakes';
 import { doodleUi } from './games/doodle';
 import type { GameUi } from './games/types';
 import { qrSvg } from './qr';
-import { music, sceneFor, TICK_FROM_MS } from './music';
+import { music, sceneFor } from './music';
 import { buzz, isMuted, play, setMuted, unlockSound } from './sound';
 
 const UIS: Record<GameId, GameUi> = {
@@ -126,6 +126,8 @@ export class GameNight {
   private lastScene = '';
   private lastPlayers = 0;
   private lastPhase = '';
+  /** The current phase's deadline, when players are racing it. */
+  private lastTimed: number | null = null;
   private packsOpen = false;
 
   constructor(root: HTMLElement) {
@@ -344,33 +346,37 @@ export class GameNight {
     ]);
   }
 
-  /** The TV's background music follows the game (and ticks in a timer's last seconds). */
+  /** The host's background music follows the game, and hurries when a timer runs low. */
   private music(): void {
-    if (this.view.name !== 'tv' || !this.host) return music.stopAll();
+    if (!this.host || !['tv', 'phone'].includes(this.view.name)) return music.stopAll();
     const room = this.host.publicRoom();
     const deadline = (room.game?.view as { deadline?: number | null } | undefined)?.deadline ?? null;
-    const left = deadline === null ? Infinity : deadline - Date.now();
-    music.update(sceneFor(room), left > 0 && left <= TICK_FROM_MS);
+    music.update(sceneFor(room), deadline);
   }
 
   private sounds(): void {
-    if (this.view.name !== 'tv') return; // phones-only rooms have no music for now
     const room = this.host?.publicRoom();
-    if (!room) return;
+    if (!room) return; // only the host makes sound: the TV, or the host's phone
     if (room.players.length > this.lastPlayers) play('join');
     this.lastPlayers = room.players.length;
     const phase = room.game
       ? `${room.game.id}:${room.game.over}:${(room.game.view as { phase?: string }).phase}`
       : '';
+    const view = room.game?.view as { deadline?: number | null } | undefined;
     if (phase && phase !== this.lastPhase) {
+      // The clock ran out (nobody skipped, not everyone was done): a hit, then the reveal.
+      const timeUp = this.lastTimed && Date.now() >= this.lastTimed;
+      if (timeUp) music.sting('timeup');
+      const after = timeUp ? 0.9 : 0;
       const p = (room.game!.view as { phase?: string }).phase ?? '';
-      if (room.game!.over) music.sting('winner');
+      if (room.game!.over) music.sting('winner', after);
       else if (!this.lastPhase.startsWith(room.game!.id)) play('start');
-      else if (/result|reveal/.test(p)) music.sting('reveal');
-      else if ((room.game!.id === 'oddone' && p === 'guess') || p === 'show') music.sting('drumroll');
-      else play('phase');
+      else if (/result|reveal/.test(p)) music.sting('reveal', after);
+      else if ((room.game!.id === 'oddone' && p === 'guess') || p === 'show') music.sting('drumroll', after);
+      else if (!timeUp) play('phase');
     }
     this.lastPhase = phase;
+    this.lastTimed = sceneFor(room).hurryMs ? (view?.deadline ?? null) : null;
   }
 
   private screen(): HTMLElement {
@@ -480,7 +486,7 @@ export class GameNight {
         '• Quiplibre (hyperdriveguy/quiplibre), AGPL-3.0\n' +
         '• Digual Games fallback prompts (argosautomation/digual-games), MIT per README\n' +
         '• Pictionary idioms (nick-aschenbach/game-words), MIT\n\n' +
-        'Music: "Monkeys Spinning Monkeys", "Thinking Music", "Carefree", "Umbrella Pants", "Der Kleber Sting", "Heroic Reception" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Ticking clock (AppleCorey) and drum roll (HoBoTrails) from freesound.org, CC0.\n\n' +
+        'Music (trimmed and looped): "Monkeys Spinning Monkeys", "Onion Capers", "Mischief Maker", "Deadly Roulette", "Spy Groove", "Cheery Monday", "Vivacity", "Secrets of the Schoolyard", "Scheming Weasel (slower version)", "Funkorama", "Your Call", "Pixel Peeker Polka - slower", "DarxieLand", "Android Sock Hop", "Blobby Samba", "Disco con Tutti", "Professor Umlaut", "Der Kleber Sting", "Heroic Reception" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Gong (DiArchangeli) and drum roll (HoBoTrails) from freesound.org, CC0.\n\n' +
         'Full list with links: CREDITS.md in the source repository.',
     );
   }
@@ -1152,7 +1158,17 @@ export class GameNight {
     return h(
       'div',
       { class: 'gn-host-strip' },
-      h('span', { class: 'gn-muted' }, 'Host'),
+      h(
+        'button',
+        {
+          class: 'gn-btn small',
+          type: 'button',
+          'data-testid': 'phone-sound',
+          'aria-label': isMuted() ? 'Turn music on' : 'Turn music off',
+          onclick: () => (setMuted(!isMuted()), this.render(true)),
+        },
+        isMuted() ? '🔇' : '🔊',
+      ),
       h(
         'button',
         {

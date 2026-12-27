@@ -35,7 +35,8 @@ Playwright · ESLint + Prettier.
   `?net=local`). Classic: `room.ts`, `protocol.ts`.
 - `src/ui/gn/` Game Night UI: `app.ts` (home, TV lobby/game/results, phone screens; re-render
   by key), `games/*.ts` (each game's TV + phone screens), `core.ts` (timers, drafts, avatars),
-  `sound.ts`, `qr.ts`, `gn.css`. Classic UI: `src/ui/app.ts`, `screens.ts`, `widgets.ts`.
+  `sound.ts` (synth cues), `music.ts` (soundtrack; two tracks per game, see `docs/music.md`),
+  `qr.ts`, `gn.css`. Classic UI: `src/ui/app.ts`, `screens.ts`, `widgets.ts`.
 - `src/game/`, `src/audio/` classic Esrever rules and audio (reused by Reverse).
 
 ## Conventions

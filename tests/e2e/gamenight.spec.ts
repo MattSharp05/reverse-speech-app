@@ -345,6 +345,23 @@ test('Hot Takes: pick who’s most likely to', async ({ context }) => {
   await skipToResults(tv);
 });
 
+test('Music: each moment has its track, and it hurries near the deadline', async ({ context }) => {
+  await context.clock.install();
+  const { tv } = await openRoom(context, ['Ann', 'Bo', 'Cy']);
+  const playing = () =>
+    tv.evaluate(() => (window as unknown as { __music: { playing: string | null } }).__music.playing);
+  await expect.poll(playing).toBe('lobby');
+  await startGame(tv, 'hottakes', { answerSecs: '20' });
+  await expect.poll(playing).toBe('hottakes-answer');
+  await context.clock.runFor(11_000);
+  await expect.poll(playing).toBe('urgent');
+  await context.clock.runFor(10_000);
+  await expect(tv.getByText('Nobody picked anyone!')).toBeVisible();
+  await expect.poll(playing).toBe('hottakes-vote');
+  await skipToResults(tv);
+  await expect.poll(playing).toBe('scores');
+});
+
 test('Telephone Doodle: write, draw, guess, play back; time up sends what’s drawn', async ({ context }) => {
   // Controllable time, so the drawing timer can run out without waiting for it.
   await context.clock.install();

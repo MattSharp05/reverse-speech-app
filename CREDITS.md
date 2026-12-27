@@ -41,21 +41,36 @@ The TV's lobby has **Content packs**: load a JSON pack (`{ "quip": [...], "bluff
 "sketch": [...] }`, see `src/content/library.ts`) or a CSV (`game,text,answer,decoys,category,maturity`).
 Custom packs are kept in that browser only.
 
-## Music and sound (`public/music/`, played on the TV)
+## Music and sound (`public/music/`, played by the host)
 
-Re-encoded to smaller MP3s; the drum roll is trimmed to 3.6 s. Kevin MacLeod's tracks are CC BY 4.0
-and need this credit (also shown on the home page's Credits):
+What plays when, and why: [docs/music.md](docs/music.md). Kevin MacLeod's tracks are licensed under
+Creative Commons: By Attribution 4.0 (<http://creativecommons.org/licenses/by/4.0/>) and need this
+credit (also shown on the home page's Credits). We changed them: re-encoded, and the game tracks are
+trimmed to a loop and volume-adjusted.
 
-| File           | Track                                                                                                                 | Credit / license                                                                                                                  |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `lobby.mp3`    | "Monkeys Spinning Monkeys"                                                                                            | Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, http://creativecommons.org/licenses/by/4.0/ |
-| `thinking.mp3` | "Thinking Music"                                                                                                      | Kevin MacLeod (incompetech.com), CC BY 4.0                                                                                        |
-| `drawing.mp3`  | "Carefree"                                                                                                            | Kevin MacLeod (incompetech.com), CC BY 4.0                                                                                        |
-| `voting.mp3`   | "Umbrella Pants"                                                                                                      | Kevin MacLeod (incompetech.com), CC BY 4.0                                                                                        |
-| `reveal.mp3`   | "Der Kleber Sting"                                                                                                    | Kevin MacLeod (incompetech.com), CC BY 4.0                                                                                        |
-| `winner.mp3`   | "Heroic Reception"                                                                                                    | Kevin MacLeod (incompetech.com), CC BY 4.0                                                                                        |
-| `ticking.mp3`  | "Ticking Clock Loop" by AppleCorey ([freesound.org/s/635061](https://freesound.org/people/AppleCorey/sounds/635061/)) | CC0                                                                                                                               |
-| `drumroll.mp3` | "Drum Roll, Please!" by HoBoTrails ([freesound.org/s/424927](https://freesound.org/people/HoBoTrails/sounds/424927/)) | CC0                                                                                                                               |
+| File                  | Track                                                                                                                 | Credit / license                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `lobby.mp3`           | "Monkeys Spinning Monkeys"                                                                                            | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `quip-answer.mp3`     | ["Onion Capers"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800023)                             | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `quip-vote.mp3`       | ["Mischief Maker"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700009)                           | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `bluff-answer.mp3`    | ["Deadly Roulette"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600033)                          | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `bluff-vote.mp3`      | ["Spy Groove"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100372)                               | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `sketch-answer.mp3`   | ["Cheery Monday"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700065)                            | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `sketch-vote.mp3`     | ["Vivacity"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400052)                                 | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `oddone-answer.mp3`   | ["Secrets of the Schoolyard"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500013)                | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `oddone-vote.mp3`     | ["Scheming Weasel (slower version)"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100084)         | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `hottakes-answer.mp3` | ["Funkorama"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100474)                                | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `hottakes-vote.mp3`   | ["Your Call"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500010)                                | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `doodle-answer.mp3`   | ["Pixel Peeker Polka - slower"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100832)              | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `doodle-vote.mp3`     | ["DarxieLand"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600059)                               | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `reverse-answer.mp3`  | ["Android Sock Hop"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700060)                         | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `reverse-vote.mp3`    | ["Blobby Samba"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200058)                             | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `scores.mp3`          | ["Disco con Tutti"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200091)                          | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `urgent.mp3`          | ["Professor Umlaut"](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600020)                         | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `reveal.mp3`          | "Der Kleber Sting"                                                                                                    | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `winner.mp3`          | "Heroic Reception"                                                                                                    | Kevin MacLeod (incompetech.com), CC BY 4.0 |
+| `timeup.mp3`          | "Gong.wav" by DiArchangeli ([freesound.org/s/127265](https://freesound.org/people/DiArchangeli/sounds/127265/))       | CC0                                        |
+| `drumroll.mp3`        | "Drum Roll, Please!" by HoBoTrails ([freesound.org/s/424927](https://freesound.org/people/HoBoTrails/sounds/424927/)) | CC0                                        |
 
 Not used: Pixabay and Mixkit (their terms forbid redistributing the files, which a public repo
 does), FreePD (closed), Uppbeat (per-user account and credit codes).
