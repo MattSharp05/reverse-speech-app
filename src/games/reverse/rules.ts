@@ -202,8 +202,9 @@ export const reverse: GameModule<ReverseState, ReverseSettings> = {
     const action = asRecord(raw);
     if (!s.players.some((p) => p.id === from)) return s;
     if (action.type === 'lockIn' && s.phase === 'record') {
-      if (s.locked.includes(from) || !Array.isArray(action.words) || action.words.length !== s.rounds)
-        return s;
+      if (s.locked.includes(from) || !Array.isArray(action.words)) return s;
+      // Fewer than asked for is fine: time ran out before they recorded them all.
+      if (action.words.length < 1 || action.words.length > s.rounds) return s;
       const words: Word[] = [];
       for (const raw2 of action.words) {
         const w = asRecord(raw2);

@@ -154,6 +154,9 @@ function afterDrawing(s: SketchState, ctx: Ctx): SketchState {
   return startSketch({ ...s, order, current: 0 }, ctx);
 }
 
+/** Prompts nobody will draw: the house's decoys, and titles for bots. */
+const spares = (s: SketchState) => s.deck.slice((s.rounds - s.round - 1) * s.players.length);
+
 function buildOptions(s: SketchState, ctx: Ctx): CaptionOption[] {
   const truth = sketch(s).prompt.text;
   const options: CaptionOption[] = [{ text: truth, truth: true, authors: [], house: false }];
@@ -164,13 +167,23 @@ function buildOptions(s: SketchState, ctx: Ctx): CaptionOption[] {
     if (same) same.authors.push(id);
     else options.push({ text: caption, truth: false, authors: [id], house: false });
   }
-  // Decoys: prompts nobody drew this game.
-  for (const decoy of s.deck) {
+  for (const decoy of spares(s)) {
     if (options.length >= MIN_OPTIONS) break;
     if (!options.some((o) => sameAnswer(o.text, decoy.text)))
       options.push({ text: decoy.text, truth: false, authors: [], house: true });
   }
   return shuffle(options, ctx.rng);
+}
+
+/** A prompt shown as a title can't come up again: out of the deck, and marked as seen. */
+function dropShown(s: SketchState, titles: string[]): SketchState {
+  const shown = s.deck.filter((d) => titles.some((t) => sameAnswer(t, d.text)));
+  if (!shown.length) return s;
+  return {
+    ...s,
+    deck: s.deck.filter((d) => !shown.includes(d)),
+    used: [...s.used, ...shown.map((d) => d.id)],
+  };
 }
 
 function reveal(s: SketchState, ctx: Ctx): SketchState {
@@ -200,13 +213,18 @@ function next(s: SketchState, ctx: Ctx): SketchState {
   switch (s.phase) {
     case 'draw':
       return afterDrawing(s, ctx);
-    case 'caption':
+    case 'caption': {
+      const options = buildOptions(s, ctx);
       return {
-        ...s,
+        ...dropShown(
+          s,
+          options.filter((o) => o.house).map((o) => o.text),
+        ),
         phase: 'vote',
-        options: buildOptions(s, ctx),
+        options,
         deadline: ctx.now + secs(s.settings.voteSecs),
       };
+    }
     case 'vote':
       return reveal(s, ctx);
     case 'reveal':
@@ -250,11 +268,9 @@ export const sketchIt: GameModule<SketchState, SketchSettings> = {
 
   init(players, settings, ctx) {
     const rounds = Math.max(1, Math.min(2, Number(settings.rounds) || 1));
-    // Enough to draw, plus spares the house uses as decoys.
-    const need = rounds * players.length + 6;
-    const dealt = deal(ctx.content.sketch, need, ctx.rng, ctx.content.recent, (p) =>
-      maturityOk(settings.maturity, p),
-    );
+    // Enough to draw, plus a house decoy or two for each drawing.
+    const need = rounds * players.length * MIN_OPTIONS;
+    const dealt = deal(ctx.content.sketch, need, ctx, (p) => maturityOk(settings.maturity, p));
     const s: SketchState = {
       phase: 'draw',
       deadline: null,
@@ -298,8 +314,9 @@ export const sketchIt: GameModule<SketchState, SketchSettings> = {
       if (!text) return s;
       if (sameAnswer(text, sketch(s).prompt.text))
         return { ...s, rejected: { ...s.rejected, [from]: 'truth' } };
+      // Bots borrow their titles from the deck.
       const next1 = {
-        ...s,
+        ...dropShown(s, [text]),
         captions: { ...s.captions, [from]: text },
         rejected: { ...s.rejected, [from]: null },
       };
@@ -385,7 +402,9 @@ export const sketchIt: GameModule<SketchState, SketchSettings> = {
     }
     if (s.phase === 'caption' && nonArtists(s).includes(bot) && !s.captions[bot]) {
       const truth = sketch(s).prompt.text;
-      const decoys = s.deck.map((d) => d.text).filter((t) => !sameAnswer(t, truth));
+      const decoys = spares(s)
+        .map((d) => d.text)
+        .filter((t) => !sameAnswer(t, truth));
       return {
         type: 'caption',
         text: decoys.length && rng() < 0.7 ? pick(decoys, rng) : pick(BOT_ANSWERS, rng),

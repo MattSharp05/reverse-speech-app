@@ -1,7 +1,19 @@
-import { ANSWER_MAX, FINAL_VOTES } from '../../../games/quip/rules';
+import { ANSWER_MAX } from '../../../games/quip/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { avatar, dubs, draftInput, drafts, gainedBadge, nameTag, scoreList, waitingRow } from '../core';
+import {
+  autoSubmit,
+  avatar,
+  colorOf,
+  dubs,
+  draftInput,
+  drafts,
+  gainedBadge,
+  onNewGame,
+  scoreList,
+  voters,
+  waitingRow,
+} from '../core';
 import { answerBox, choiceButton, letter, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
@@ -36,6 +48,7 @@ interface Priv {
   own: number[];
 }
 
+const votesText = (n: number) => `${n} vote${n === 1 ? '' : 's'}`;
 const roundName = (v: View) => (v.final ? 'Final round' : `Round ${v.round + 1} of ${v.rounds}`);
 
 function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
@@ -51,7 +64,9 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
           'p',
           { class: 'gn-lead' },
           v.final
-            ? 'One prompt for everyone. You get three votes, spend them on your favourites.'
+            ? v.votesEach === 1
+              ? 'One prompt for everyone. You get one vote, so make it count.'
+              : `One prompt for everyone. You get ${votesText(v.votesEach)}, spend them on your favourites.`
             : `Answer two prompts on your phone. Each one goes head to head with another player.${v.round > 0 ? ' Points are doubled!' : ''}`,
         ),
       );
@@ -74,14 +89,16 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
         'section',
         { class: `gn-stage ${result ? 'reveal' : ''}` },
         tvHead(
-          v.final ? 'Final round' : `Matchup ${v.matchupIndex + 1} of ${v.matchupCount}`,
+          v.final
+            ? `Final round · ${votesText(v.votesEach)} each`
+            : `Matchup ${v.matchupIndex + 1} of ${v.matchupCount}`,
           v.prompt ?? '',
           result ? null : v.deadline,
           paused,
         ),
         h(
           'div',
-          { class: `gn-versus${answers.length > 2 ? ' many' : ''}` },
+          { class: `gn-versus${answers.length > 2 ? ' many' : ''}${result ? ' results' : ''}` },
           answers.map((a, i) => {
             const author = a.author ? players.get(a.author) : undefined;
             const share = total ? Math.round(((a.votes?.length ?? 0) / total) * 100) : 0;
@@ -90,27 +107,35 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
               !v.final &&
               (a.points ?? 0) > 0 &&
               answers.every((b) => (b.votes?.length ?? 0) <= (a.votes?.length ?? 0));
-            return h(
+            const card = h(
               'article',
               {
                 class: `gn-answer-card${winner ? ' winner' : ''}${a.text === null ? ' empty' : ''}`,
                 style: `--i:${i}`,
                 'data-testid': 'answer-card',
               },
-              h('span', { class: 'gn-letter' }, letter(i)),
+              result ? null : h('span', { class: 'gn-letter' }, letter(i)),
               h('p', { class: 'gn-answer-text' }, a.text ?? 'No answer!'),
               result &&
                 h(
                   'footer',
                   {},
-                  author ? h('div', { class: 'gn-by' }, avatar(author, 'sm'), nameTag(author)) : null,
-                  h(
-                    'div',
-                    { class: 'gn-votes' },
-                    (a.votes ?? []).map((id) => avatar(players.get(id), 'sm')),
-                  ),
+                  voters(a.votes, players, 'Voted for this:'),
                   h('div', { class: 'gn-share' }, `${share}%`, gainedBadge(a.points ?? 0)),
                 ),
+            );
+            return h(
+              'div',
+              { class: 'gn-answer-slot' },
+              result
+                ? h(
+                    'div',
+                    { class: 'gn-author', style: `--pc:${colorOf(author)}`, 'data-testid': 'author' },
+                    avatar(author, 'md'),
+                    h('span', {}, author?.name ?? 'Someone', h('small', {}, ' wrote')),
+                  )
+                : null,
+              card,
             );
           }),
         ),
@@ -152,6 +177,8 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
           max: ANSWER_MAX,
           button: 'Send',
           disabled: sending,
+          deadline: v.deadline,
+          paused,
           onSubmit: (text) => {
             drafts.delete(key);
             send({ type: 'answer', matchup: todo.index, text });
@@ -167,18 +194,19 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
           : lookUp();
       }
       const answers = v.answers ?? [];
-      if (v.final) return finalVote(v, priv, send);
+      if (v.final && v.votesEach > 1) return finalVote(v, priv, send, paused);
       return h(
         'div',
         { class: 'gn-phone-stack' },
-        phoneHead('Pick the funnier answer', v.deadline, paused),
+        phoneHead(v.final ? 'Pick your favourite' : 'Pick the funnier answer', v.deadline, paused),
         h('p', { class: 'gn-prompt small' }, v.prompt),
         h(
           'div',
           { class: 'gn-choices' },
           answers.map((a, i) =>
             choiceButton(a.text ?? '—', {
-              disabled: a.text === null || sending,
+              disabled: a.text === null || priv.own.includes(i) || sending,
+              note: priv.own.includes(i) ? 'yours' : undefined,
               testId: `vote-${i}`,
               onClick: () => send({ type: 'vote', choice: i }),
             }),
@@ -191,20 +219,21 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
   }
 }
 
-/** Final round: pick up to three answers (not your own), then send. */
+/** Final round with several votes: pick answers (not your own), then send. */
 const picks = new Map<string, Set<number>>();
-function finalVote(v: View, priv: Priv, send: (a: unknown) => void): HTMLElement {
+onNewGame(() => picks.clear());
+function finalVote(v: View, priv: Priv, send: (a: unknown) => void, paused: boolean): HTMLElement {
   const key = `final-${v.round}`;
   const chosen = picks.get(key) ?? new Set<number>();
   picks.set(key, chosen);
   const submit = h('button', { class: 'gn-btn primary', type: 'button', 'data-testid': 'vote-submit' }, '');
   const sync = () => {
     submit.disabled = chosen.size === 0;
-    submit.textContent = chosen.size
-      ? `Send ${chosen.size} vote${chosen.size > 1 ? 's' : ''}`
-      : `Pick up to ${FINAL_VOTES}`;
+    submit.textContent = chosen.size ? `Send ${votesText(chosen.size)}` : `Pick up to ${v.votesEach}`;
   };
-  submit.addEventListener('click', () => send({ type: 'vote', choices: [...chosen] }));
+  const vote = () => send({ type: 'vote', choices: [...chosen] });
+  submit.addEventListener('click', vote);
+  autoSubmit(key, v.deadline, paused, () => chosen.size > 0 && vote());
   const buttons = (v.answers ?? []).map((a, i) => {
     const own = priv.own.includes(i);
     const b = choiceButton(a.text ?? '—', {
@@ -213,7 +242,7 @@ function finalVote(v: View, priv: Priv, send: (a: unknown) => void): HTMLElement
       testId: `vote-${i}`,
       onClick: () => {
         if (chosen.has(i)) chosen.delete(i);
-        else if (chosen.size < FINAL_VOTES) chosen.add(i);
+        else if (chosen.size < v.votesEach) chosen.add(i);
         b.classList.toggle('selected', chosen.has(i));
         sync();
       },
@@ -225,7 +254,7 @@ function finalVote(v: View, priv: Priv, send: (a: unknown) => void): HTMLElement
   return h(
     'div',
     { class: 'gn-phone-stack' },
-    phoneHead(`Your ${FINAL_VOTES} votes`, v.deadline, false),
+    phoneHead(`You have ${votesText(v.votesEach)}`, v.deadline, paused),
     h('p', { class: 'gn-prompt small' }, v.prompt),
     h('div', { class: 'gn-choices' }, buttons),
     submit,

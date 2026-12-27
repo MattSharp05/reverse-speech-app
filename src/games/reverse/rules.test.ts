@@ -22,7 +22,10 @@ function setup(n = 4, settings = {}) {
 describe('party reverse', () => {
   it('validates lock-ins', () => {
     const { ctx, s } = setup(3);
-    expect(reverse.act(s, 'p0', { type: 'lockIn', words: words('p0', 2) }, ctx)).toBe(s);
+    expect(reverse.act(s, 'p0', { type: 'lockIn', words: words('p0', 4) }, ctx)).toBe(s);
+    expect(reverse.act(s, 'p0', { type: 'lockIn', words: [] }, ctx)).toBe(s);
+    // Two of three: time ran out on the last one.
+    expect(reverse.act(s, 'p0', { type: 'lockIn', words: words('p0', 2) }, ctx).words).toHaveLength(2);
     const dupes = [
       { text: 'same', clip: 'p0-a' },
       { text: 'Same', clip: 'p0-b' },

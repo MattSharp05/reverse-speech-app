@@ -133,12 +133,6 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
     case 'write': {
       const key = 'doodle-start';
       const input = draftInput(key, {});
-      // Time's up: what's typed goes, or the suggestion.
-      autoSubmit('doodle-write', v.deadline, paused, () => {
-        const text = (drafts.get(key) ?? '').trim() || priv.suggestion;
-        drafts.delete(key);
-        if (text) send({ type: 'write', text });
-      });
       return h(
         'div',
         { class: 'gn-phone-stack' },
@@ -168,6 +162,8 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
           max: TEXT_MAX,
           button: 'Pass it on',
           disabled: sending,
+          deadline: v.deadline,
+          paused,
           testId: 'doodle-write',
           onSubmit: (text) => {
             drafts.delete(key);
@@ -194,11 +190,6 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
     case 'guess': {
       const drawing = priv.drawing !== null ? unpackDrawing(priv.drawing) : null;
       const key = `doodle-guess-${v.step}`;
-      autoSubmit(`${key}-auto`, v.deadline, paused, () => {
-        const text = (drafts.get(key) ?? '').trim();
-        drafts.delete(key);
-        if (text) send({ type: 'guess', text });
-      });
       return h(
         'div',
         { class: 'gn-phone-stack' },
@@ -213,6 +204,8 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
           max: TEXT_MAX,
           button: 'Pass it on',
           disabled: sending,
+          deadline: v.deadline,
+          paused,
           testId: 'doodle-guess',
           onSubmit: (text) => {
             drafts.delete(key);

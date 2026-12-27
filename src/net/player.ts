@@ -1,5 +1,6 @@
 import { getClip, hasClip, onClip, putClip } from '../audio/clips';
 import { decode, encode } from '../audio/pcm';
+import type { Look } from '../platform/look';
 import type { PlayerId } from '../platform/module';
 import { MAX_PLAYERS } from '../platform/room';
 import { randomId } from '../platform/rng';
@@ -32,6 +33,7 @@ export interface SavedPlayer {
 export interface PlayerOptions {
   code: string;
   name: string;
+  look?: Partial<Look>;
   channel: Channel<GnMessage>;
   /** Where this phone keeps its identity, so a refresh is the same player. */
   storage?: Pick<Storage, 'getItem' | 'setItem'>;
@@ -55,6 +57,7 @@ export class PlayerClient {
   private lastHeard = 0;
   private count = 0;
   private name: string;
+  private look: Partial<Look> | undefined;
   private readonly pending = new Map<string, PlayerAction>();
   private readonly listeners = new Set<() => void>();
   private readonly timers: ReturnType<typeof setInterval>[] = [];
@@ -67,6 +70,7 @@ export class PlayerClient {
   private constructor(private readonly options: PlayerOptions) {
     this.now = options.now ?? Date.now;
     this.name = options.name;
+    this.look = options.look;
   }
 
   static async open(options: PlayerOptions): Promise<PlayerClient> {
@@ -103,6 +107,7 @@ export class PlayerClient {
     const id = `${this.id}:${Date.now().toString(36)}:${this.count++}`;
     this.pending.set(id, action);
     if (action.type === 'rename') this.name = action.name;
+    if (action.type === 'look') this.look = { ...this.look, ...action.look };
     void this.sendAct(id, action);
   }
 
@@ -174,6 +179,7 @@ export class PlayerClient {
       from: this.id,
       pub: this.identity?.pub ?? null,
       name: this.name,
+      look: this.look,
       sync: this.room === null || this.status !== 'joined',
     });
   }

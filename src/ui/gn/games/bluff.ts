@@ -1,7 +1,7 @@
 import { LIE_MAX } from '../../../games/bluff/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { avatar, draftInput, drafts, nameTag, scoreList, waitingRow } from '../core';
+import { draftInput, drafts, nameTag, scoreList, voters, waitingRow } from '../core';
 import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
@@ -83,23 +83,15 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
                 style: `--i:${i}`,
                 'data-testid': 'option',
               },
-              h('p', {}, o.text),
               reveal &&
                 h(
-                  'footer',
-                  {},
-                  h(
-                    'span',
-                    { class: 'gn-option-tag' },
-                    o.truth ? 'THE TRUTH' : o.house ? 'House lie' : 'Lie by',
-                    ...(o.authors ?? []).map((id) => nameTag(players.get(id))),
-                  ),
-                  h(
-                    'span',
-                    { class: 'gn-votes' },
-                    (o.pickedBy ?? []).map((id) => avatar(players.get(id), 'sm')),
-                  ),
+                  'span',
+                  { class: 'gn-option-tag' },
+                  o.truth ? 'THE TRUTH' : o.house ? 'House lie' : 'Lie by',
+                  ...(o.authors ?? []).map((id) => nameTag(players.get(id))),
                 ),
+              h('p', {}, o.text),
+              reveal && h('footer', {}, voters(o.pickedBy, players, 'Picked by')),
             ),
           ),
         ),
@@ -144,6 +136,8 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
           max: LIE_MAX,
           button: 'Lock in lie',
           disabled: sending,
+          deadline: v.deadline,
+          paused,
           testId: 'lie',
           onSubmit: (text) => {
             drafts.delete(key);

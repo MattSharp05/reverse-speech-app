@@ -50,6 +50,30 @@ export async function startGame(
   for (const [key, value] of Object.entries(settings))
     await tv.getByTestId(`setting-${key}`).selectOption(value);
   await tv.getByTestId('start-game').click();
+  await skipTutorial(tv);
+}
+
+/** Starts the game without waiting for everyone to have read how to play. */
+export async function skipTutorial(page: Page): Promise<void> {
+  await page.getByTestId('tutorial-skip').click();
+  await expect(page.getByTestId('tutorial')).toHaveCount(0);
+}
+
+/** Brings the current phase's deadline forward to `ms` from now. */
+export async function hurry(tv: Page, ms: number): Promise<void> {
+  await tv.evaluate((left) => {
+    interface Host {
+      room: { game: { state: object } };
+      dispatch(action: unknown): void;
+    }
+    const { host } = (window as unknown as { __gn: { host: Host } }).__gn;
+    const { room } = host;
+    host.room = {
+      ...room,
+      game: { ...room.game, state: { ...room.game.state, deadline: Date.now() + left } },
+    };
+    host.dispatch({ type: 'join', id: 'late-comer', name: 'Late' }); // any change is sent to everyone
+  }, ms);
 }
 
 /** Skips phases until the results screen shows. */

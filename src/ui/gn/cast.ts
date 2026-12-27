@@ -1,5 +1,5 @@
 /**
- * Game Night's drawn characters, as SVG strings: ten party guests (one per player colour) and
+ * Game Night's drawn characters, as SVG strings: the party guests players pick from, and
  * Dubs, the cassette who hosts. Flat colour, heavy ink outlines, unimpressed expressions.
  */
 
@@ -33,6 +33,17 @@ interface Guest {
   top: string;
 }
 
+const BLONDE = '#ffd76b';
+const AUBURN = '#b8482a';
+const BROWN = '#74432c';
+const SILVER = '#d9d3e6';
+const LIPS = '#d81e4a';
+const lips = (color = LIPS, y = 74) => fill(`M41 ${y}q5-4 9-1 4-3 9 1-3 7-9 7t-9-7Z`, color);
+const dot = (x: number, y: number, r: number, color: string, w = 3.5) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="${INK}" stroke-width="${w}"/>`;
+const lashes = line('M27 47l-6-4M73 47l6-4', 3.5);
+
+/** In this order everywhere: `WOMEN` in platform/look.ts goes by index. */
 const GUESTS: Guest[] = [
   // Shades and a quiff.
   {
@@ -142,9 +153,225 @@ const GUESTS: Guest[] = [
       shape('M30 28h40l16 16q-36-9-72 0Z', '#ff9acb'),
     top: '#7fc8ff',
   },
+  // Big curls and hoops.
+  {
+    back:
+      [
+        [22, 22, 17],
+        [50, 6, 19],
+        [78, 22, 17],
+        [14, 46, 15],
+        [86, 46, 15],
+        [18, 68, 13],
+        [82, 68, 13],
+        [34, 10, 16],
+        [66, 10, 16],
+      ]
+        .map(([x, y, r]) => dot(x!, y!, r!, BROWN, 5))
+        .join('') + fill('M20 14h60v56H20Z', BROWN),
+    face:
+      fill('M24 44C24 14 76 14 76 44 72 34 64 28 56 30 44 24 30 30 24 44Z', BROWN) +
+      eyes(3) +
+      lashes +
+      nose +
+      lips() +
+      [21, 79]
+        .map(
+          (x) =>
+            `<circle cx="${x}" cy="74" r="7" fill="none" stroke="${INK}" stroke-width="7"/><circle cx="${x}" cy="74" r="7" fill="none" stroke="#ffd84a" stroke-width="3"/>`,
+        )
+        .join(''),
+    top: '#ff9acb',
+  },
+  // Bald, with a beard that makes up for it.
+  {
+    face:
+      shape('M25 56c8 8 14 6 25 6s17 2 25-6l2 18c0 20-14 32-27 32S23 94 23 74Z', AUBURN) +
+      line('M42 74q8-4 16 0', 5, '#fff') +
+      eyes(-2, 46) +
+      line('M27 38l18-2M73 38l-18-2', 6, AUBURN) +
+      line('M58 20q8 3 10 11', 4, '#fff'),
+    top: '#8b7bff',
+  },
+  // A headscarf, and no patience.
+  {
+    back: shape('M12 104C4 66 6-4 50-4s46 70 38 108Z', '#8b7bff'),
+    face:
+      shape(
+        'M50 6C22 6 16 34 20 60c3 22 16 38 30 38s27-16 30-38C84 34 78 6 50 6Zm0 18c17 0 24 12 23 28-1 20-10 34-23 34S28 72 27 52c-1-16 6-28 23-28Z',
+        '#8b7bff',
+      ) +
+      eyes(2, 50) +
+      line('M28 41q9-4 17 1M72 41q-9-4-17 1', 4) +
+      nose +
+      lips('#b83a5e'),
+    top: '#5fe0d2',
+  },
+  // Cowboy hat, handlebar moustache.
+  {
+    face:
+      eyes(0, 52) +
+      line('M50 53l-4 9h7', 3.5) +
+      fill(
+        'M50 66c-7-4-15 0-19 5-3 4-8 3-9-1-2 9 6 14 13 11 6-2 10-6 15-10 5 4 9 8 15 10 7 3 15-2 13-11-1 4-6 5-9 1-4-5-12-9-19-5Z',
+        BROWN,
+      ) +
+      shape('M30 32C30 6 36-6 44-2q6 4 12 0c8-4 14 8 14 34Z', '#d89a5b') +
+      line('M31 25q19 6 38 0', 6) +
+      shape('M4 26q8 10 26 8 20-3 40 0 18 2 26-8-4 20-46 20T4 26Z', '#d89a5b'),
+    top: '#ff5c7a',
+  },
+  // A blunt fringe and black lipstick.
+  {
+    back: shape('M14 90C10 30 18 2 50 2s40 28 36 88H68V40H32v50Z', '#5b3fb8'),
+    face:
+      fill('M22 46C20 8 80 8 78 46 70 42 30 42 22 46Z', '#5b3fb8') +
+      line('M38 24v14M50 22v16M62 24v14', 3) +
+      eyes(-3, 51) +
+      lashes +
+      nose +
+      lips(INK) +
+      line('M39 90q11 6 22 0', 6),
+    top: INK,
+  },
+  // Side parting, square glasses, a tie.
+  {
+    face:
+      fill('M22 46C18 10 44 4 62 8c16 2 20 20 16 38-3-12-6-16-12-18-14 4-28 2-34-4-2 8-6 12-10 22Z', BROWN) +
+      eyes(0, 50) +
+      `<rect x="24" y="43" width="23" height="18" rx="4" fill="none" stroke="${INK}" stroke-width="4"/><rect x="53" y="43" width="23" height="18" rx="4" fill="none" stroke="${INK}" stroke-width="4"/>` +
+      line('M47 50h6', 4) +
+      line('M42 76h15', 4.5) +
+      shape('M46 98h8l5 18H41Z', '#ff5c7a', 4),
+    top: '#fff',
+  },
+  // Long blonde waves, swept over one side.
+  {
+    back: shape(
+      'M16 96c-10-12 4-22-2-36C8 30 22 2 50 2s42 28 36 58c-6 14 8 24-2 36-12 6-24 0-24-10H40c0 10-12 16-24 10Z',
+      BLONDE,
+    ),
+    face:
+      shape('M24 58C20 24 32 8 54 10c18 2 26 20 22 46-6-10-10-20-14-28-10 14-28 14-38 30Z', BLONDE, 4) +
+      eyes(3, 51) +
+      lashes +
+      nose +
+      lips() +
+      `<circle cx="66" cy="70" r="2" fill="${INK}"/>`,
+    top: '#8b7bff',
+  },
+  // Locs and a headband.
+  {
+    back: [14, 24, 76, 86]
+      .map(
+        (x, i) =>
+          line(`M${50 + (x - 50) * 0.6} 16Q${x} 30 ${x} ${i % 3 ? 86 : 74}`, 14) +
+          line(`M${50 + (x - 50) * 0.6} 16Q${x} 30 ${x} ${i % 3 ? 86 : 74}`, 6, BROWN),
+      )
+      .join(''),
+    face:
+      shape('M22 36C20 4 80 4 78 36Z', BROWN) +
+      line('M36 12l-4 18M50 8v20M64 12l4 18', 4) +
+      shape('M21 28q29-8 58 0v10q-29-8-58 0Z', '#ffd84a', 4) +
+      eyes(-2, 51) +
+      nose +
+      fill('M42 82q8-4 16 0-1 9-8 9t-8-9Z') +
+      line('M42 75h16', 4.5),
+    top: '#a6e34b',
+  },
+  // High ponytail and a sweatband.
+  {
+    back: shape('M56 6C70-16 100-8 96 24c-2 20-12 28-8 44-16-8-20-24-14-36Z', AUBURN),
+    face:
+      fill('M23 44C20 10 80 10 77 44 70 26 60 22 50 22S30 26 23 44Z', AUBURN) +
+      shape('M22 30q28-12 56 0v9q-28-12-56 0Z', '#fff', 4) +
+      eyes(0, 51) +
+      line('M28 44l16-1M72 44l-16-1', 3.5) +
+      nose +
+      line('M43 77q8 0 13-4', 4.5) +
+      [31, 36, 64, 69]
+        .map((x, i) => `<circle cx="${x}" cy="${65 + (i % 2) * 3}" r="1.4" fill="${INK}"/>`)
+        .join(''),
+    top: '#4db4ff',
+  },
+  // A turban and a tidy beard.
+  {
+    face:
+      fill('M25 52l5 6q6 6 20 5 14 1 20-5l5-6-2 16c-3 18-14 25-23 25s-20-7-23-25Z') +
+      line('M43 74q7-3 14 0', 5, '#fff') +
+      eyes(2, 47) +
+      shape('M17 38C10 8 30-8 50-8s40 16 33 46Q66 24 50 22 34 24 17 38Z', '#ffa04d') +
+      line('M50 22Q30 12 24 8M50 22Q34 0 40-6M50 22Q70 12 77 9M50 22Q66 2 62-5', 4),
+    top: '#fff',
+  },
+  // Someone's gran, and she's winning.
+  {
+    back: [
+      [26, 14, 13],
+      [42, 4, 13],
+      [60, 4, 13],
+      [76, 14, 13],
+      [18, 32, 12],
+      [82, 32, 12],
+      [20, 50, 10],
+      [80, 50, 10],
+    ]
+      .map(([x, y, r]) => dot(x!, y!, r!, SILVER, 5))
+      .join(''),
+    face:
+      fill('M24 42C26 16 74 16 76 42 66 28 34 28 24 42Z', SILVER) +
+      eyes(-2, 51) +
+      `<circle cx="37" cy="53" r="12" fill="none" stroke="#ff5c7a" stroke-width="4.5"/><circle cx="63" cy="53" r="12" fill="none" stroke="#ff5c7a" stroke-width="4.5"/>` +
+      line('M49 52h2', 4.5, '#ff5c7a') +
+      lips('#d81e4a', 76) +
+      [36, 43, 50, 57, 64].map((x, i) => dot(x, 96 + [0, 4, 5, 4, 0][i]!, 4, '#fff', 3)).join(''),
+    top: '#c3a3ff',
+  },
+  // A man bun and a goatee.
+  {
+    back: dot(50, 2, 11, BLONDE, 5),
+    face:
+      fill('M23 46C20 8 80 8 77 46 74 28 64 20 50 20S26 28 23 46Z', BLONDE) +
+      eyes(0, 50) +
+      line('M28 42h17M55 42h17', 5, AUBURN) +
+      nose +
+      shape('M40 70q10-5 20 0v10q-3 10-10 10t-10-10Z', BLONDE, 4) +
+      line('M45 77h10', 4),
+    top: INK,
+  },
+  // A sun hat she won't be taking off, and dark glasses.
+  {
+    back: shape('M20 84C14 50 22 20 50 20s36 30 30 64H66V50H34v34Z', INK),
+    face:
+      fill('M24 45h22v8q-2 9-11 9t-11-9ZM76 45H54v8q2 9 11 9t11-9Z') +
+      line('M45 48h10', 4) +
+      line('M30 50l5 6M60 50l5 6', 3, '#fff') +
+      lips(LIPS, 73) +
+      shape('M28 30C28 4 36-2 50-2s22 6 22 32Z', '#ffe9ad') +
+      line('M29 24q21 7 42 0', 7, '#ff5c7a') +
+      shape('M-2 38Q14 26 30 28q20 4 40 0 16-2 32 10-22 6-52 4T-2 38Z', '#ffe9ad'),
+    top: '#ff5c7a',
+  },
+  // Two braids and a gap in her schedule.
+  {
+    back: [16, 84]
+      .map(
+        (x) =>
+          [52, 68, 84].map((y) => dot(x, y, 9, BROWN, 5)).join('') +
+          shape(`M${x - 5} 92h10l3 12h-16Z`, BROWN, 4),
+      )
+      .join(''),
+    face:
+      shape('M20 50C16 8 44 8 50 12 56 8 84 8 80 50 74 34 62 28 50 14 38 28 26 34 20 50Z', BROWN, 4) +
+      eyes(2, 51) +
+      lashes +
+      nose +
+      line('M42 76q8 3 16-1', 4.5),
+    top: '#ffd84a',
+  },
 ];
 
-/** Player `n`'s character, coloured in their colour. */
+/** Character `n`, coloured in a player's colour. */
 export function guestSvg(n: number, color: string): string {
   const g = GUESTS[n % GUESTS.length]!;
   return (

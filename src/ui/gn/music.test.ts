@@ -14,10 +14,12 @@ const room = (
   players: [],
   kicked: [],
   selected: 'quip',
-  game: id ? { id, players: [], over: false, paused: false, view: { phase }, ...extra } : null,
+  game: id ? { id, n: 1, players: [], over: false, paused: false, view: { phase }, ...extra } : null,
   result: null,
   wins: {},
   phonesOnly: false,
+  controller: null,
+  tutorial: null,
 });
 
 describe('music scenes', () => {

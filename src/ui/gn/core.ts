@@ -1,10 +1,11 @@
 import type { GameId, PlayerId } from '../../platform/module';
 import type { PublicPlayer, PublicRoom } from '../../net/gnProtocol';
+import { charOf } from '../../platform/look';
 import { h } from '../dom';
 import { dubsSvg, guestSvg, type Mood } from './cast';
 import { play } from './sound';
 
-/** Seat colours; each seat also has its own character (`GUESTS` in cast.ts, same order). */
+/** Colours a player can have (their skin and their name), at least one per seat. */
 export const PLAYER_COLORS = [
   '#ff5c7a',
   '#ffa04d',
@@ -16,6 +17,23 @@ export const PLAYER_COLORS = [
   '#b590ff',
   '#ff8ac4',
   '#b4e34b',
+  '#f6cfa6',
+  '#cf955f',
+  '#a9b8cc',
+  '#f2ead8',
+];
+
+/** Behind a player's portrait. The first is a light tint of their colour. */
+export const BACKGROUNDS = [
+  null,
+  '#ffffff',
+  '#ffd84a',
+  '#ff9acb',
+  '#7fc8ff',
+  '#a6e34b',
+  '#c3a3ff',
+  '#ffb24d',
+  '#4a3a78',
 ];
 
 export interface GameInfo {
@@ -105,8 +123,13 @@ export function drawn(className: string, svg: string): HTMLElement {
 
 /** The player's character: a round portrait, or (`lg`) the whole figure. */
 export function avatar(p: PublicPlayer | undefined, size: 'sm' | 'md' | 'lg' = 'md'): HTMLElement {
-  const el = drawn(`gn-avatar ${size}${p && !p.online ? ' away' : ''}`, guestSvg(p?.color ?? 0, colorOf(p)));
+  const el = drawn(
+    `gn-avatar ${size}${p && !p.online ? ' away' : ''}`,
+    guestSvg(p ? charOf(p) : 0, colorOf(p)),
+  );
   el.style.setProperty('--pc', colorOf(p));
+  const bg = BACKGROUNDS[p?.bg ?? 0];
+  if (bg) el.style.setProperty('--bg-pick', bg);
   if (p) el.title = p.name;
   return el;
 }
@@ -215,6 +238,11 @@ export const refreshTimers = updateTimers;
 /** Text typed on this device, by field, so a re-render never loses it. */
 export const drafts = new Map<string, string>();
 
+const forgets: (() => void)[] = [() => drafts.clear()];
+/** Registers what a new game must start without (half-typed answers, drawings, picks). */
+export const onNewGame = (forget: () => void): void => void forgets.push(forget);
+export const newGame = (): void => forgets.forEach((forget) => forget());
+
 export function draftInput(
   key: string,
   props: Record<string, unknown> & { multiline?: boolean },
@@ -275,6 +303,27 @@ export function scoreList(
         h('span', { class: 'gn-scores-name' }, r.p!.name),
         gainedBadge(gained[r.id]),
         h('b', { class: 'gn-scores-pts' }, (r.score ?? 0).toLocaleString()),
+      ),
+    ),
+  );
+}
+
+/** Who voted for something: each one's face with their name under it. */
+export function voters(
+  ids: PlayerId[] | null,
+  players: Map<PlayerId, PublicPlayer>,
+  label: string,
+): HTMLElement {
+  return h(
+    'div',
+    { class: 'gn-votes', 'data-testid': 'voters' },
+    h('span', { class: 'gn-votes-label' }, ids?.length ? label : 'No votes'),
+    (ids ?? []).map((id) =>
+      h(
+        'span',
+        { class: 'gn-voter' },
+        avatar(players.get(id), 'sm'),
+        h('small', {}, players.get(id)?.name ?? '?'),
       ),
     ),
   );

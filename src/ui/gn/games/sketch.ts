@@ -1,8 +1,8 @@
 import { CAPTION_MAX, type Drawing } from '../../../games/sketch/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { avatar, draftInput, drafts, nameTag, scoreList, waitingRow } from '../core';
-import { drawingView, drawPad } from './canvas';
+import { autoSubmit, draftInput, drafts, nameTag, scoreList, voters, waitingRow } from '../core';
+import { drawingView, drawPad, padStrokes } from './canvas';
 import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
@@ -99,23 +99,15 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
                   style: `--i:${i}`,
                   'data-testid': 'option',
                 },
-                h('p', {}, o.text),
                 reveal &&
                   h(
-                    'footer',
-                    {},
-                    h(
-                      'span',
-                      { class: 'gn-option-tag' },
-                      o.truth ? 'THE REAL TITLE' : o.house ? 'House decoy' : 'By',
-                      ...(o.authors ?? []).map((id) => nameTag(players.get(id))),
-                    ),
-                    h(
-                      'span',
-                      { class: 'gn-votes' },
-                      (o.votedBy ?? []).map((id) => avatar(players.get(id), 'sm')),
-                    ),
+                    'span',
+                    { class: 'gn-option-tag' },
+                    o.truth ? 'THE REAL TITLE' : o.house ? 'House decoy' : 'Written by',
+                    ...(o.authors ?? []).map((id) => nameTag(players.get(id))),
                   ),
+                h('p', {}, o.text),
+                reveal && h('footer', {}, voters(o.votedBy, players, 'Picked by')),
               ),
             ),
           ),
@@ -142,6 +134,11 @@ function phone({ view: v, priv, send, paused, sending, phonesOnly }: PhoneCtx<Vi
     case 'draw':
       if (priv.drawn) return phoneNote('me', 'Masterpiece sent!', 'Waiting for the other artists.', 'drawn');
       if (!priv.prompt) return lookUp('You’ll play next game. Watch the TV');
+      // Time's up: whatever is drawn goes.
+      autoSubmit(`sketch-${v.round}`, v.deadline, paused, () => {
+        const drawing = padStrokes(`sketch-${v.round}`);
+        if (drawing.length) send({ type: 'draw', drawing });
+      });
       return h(
         'div',
         { class: 'gn-phone-stack' },
@@ -178,6 +175,8 @@ function phone({ view: v, priv, send, paused, sending, phonesOnly }: PhoneCtx<Vi
           max: CAPTION_MAX,
           button: 'Send title',
           disabled: sending,
+          deadline: v.deadline,
+          paused,
           testId: 'caption',
           onSubmit: (text) => {
             drafts.delete(key);

@@ -188,9 +188,7 @@ export const doodle: GameModule<DoodleState, DoodleSettings> = {
       ctx.rng,
     );
     const steps = Math.max(3, Math.min(order.length, Number(settings.steps) || 6));
-    const ideas = deal(ctx.content.sketch, order.length, ctx.rng, ctx.content.recent, (p) =>
-      maturityOk(settings.maturity, p),
-    );
+    const ideas = deal(ctx.content.sketch, order.length, ctx, (p) => maturityOk(settings.maturity, p));
     const s: DoodleState = {
       phase: 'write',
       deadline: null,

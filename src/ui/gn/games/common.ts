@@ -2,7 +2,7 @@ import { h } from '../../dom';
 import type { PublicPlayer, PublicRoom } from '../../../net/gnProtocol';
 import type { PlayerId } from '../../../platform/module';
 import type { Mood } from '../cast';
-import { avatar, crew, dubs, timer } from '../core';
+import { autoSubmit, avatar, crew, drafts, dubs, timer } from '../core';
 import { buzz, play } from '../sound';
 
 /** Whose phone this is, for the notes that show their character. */
@@ -80,7 +80,7 @@ export function promptStage(o: {
   );
 }
 
-/** A text box with a submit button; Enter submits. */
+/** A text box with a submit button; Enter submits, and so does running out of time. */
 export function answerBox(options: {
   draft: string;
   placeholder: string;
@@ -89,6 +89,9 @@ export function answerBox(options: {
   disabled?: boolean;
   multiline?: boolean;
   testId?: string;
+  /** The phase's deadline: whatever is typed by then goes in. */
+  deadline: number | null;
+  paused: boolean;
   onSubmit(text: string): void;
   input: HTMLInputElement | HTMLTextAreaElement;
 }): HTMLElement {
@@ -128,6 +131,10 @@ export function answerBox(options: {
   });
   button.addEventListener('click', submit);
   sync();
+  autoSubmit(options.draft, options.deadline, options.paused, () => {
+    const text = (drafts.get(options.draft) ?? '').trim();
+    if (text) options.onSubmit(text);
+  });
   return h('div', { class: 'gn-answer' }, input, h('div', { class: 'gn-answer-row' }, counter, button));
 }
 

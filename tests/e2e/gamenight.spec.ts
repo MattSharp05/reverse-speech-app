@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { record } from './helpers';
-import { hostState, openPhonesRoom, openRoom, skipToResults, startGame } from './gamenight';
+import { hostState, openPhonesRoom, openRoom, skipToResults, skipTutorial, startGame } from './gamenight';
 
 // Game Night runs one TV and several phones as pages of one browser, talking over
 // BroadcastChannel (`?net=local`): the same messages Supabase would carry. The TV is a desktop
@@ -75,7 +75,7 @@ test('a Game Night: Quip Battle start to finish, then Bluff It without rejoining
   await expect(tv.getByTestId('scores')).toBeVisible();
   await tv.getByTestId('skip').click();
 
-  // The final round: one prompt for all, up to three votes each, never for your own answer.
+  // The final round: one prompt for all, one vote each with only three playing, never for your own answer.
   await expect(tv.getByText('Final round').first()).toBeVisible();
   await tv.getByTestId('skip').click();
   for (const [i, phone] of phones.entries()) {
@@ -84,12 +84,14 @@ test('a Game Night: Quip Battle start to finish, then Bluff It without rejoining
   }
   await expect(tv.getByTestId('answer-card')).toHaveCount(3);
   for (const phone of phones) {
-    await expect(phone.getByTestId('vote-submit')).toBeVisible();
-    const own = phone.getByRole('button', { name: /yours/ });
-    await expect(own).toBeDisabled();
+    await expect(phone.getByRole('button', { name: /yours/ })).toBeDisabled();
     await clickFirstEnabled(phone, ['vote-0', 'vote-1', 'vote-2']);
-    await phone.getByTestId('vote-submit').click();
   }
+  // Who wrote each answer is on its card, and everyone who voted is named under it.
+  await expect(tv.getByTestId('author')).toHaveCount(3);
+  await expect(tv.getByTestId('voters').locator('small')).toHaveText(
+    ['Ann', 'Bo', 'Cy'].map(() => /Ann|Bo|Cy/),
+  );
   await skipToResults(tv);
   await expect(tv.getByTestId('standings').locator('li')).toHaveCount(3);
 
@@ -210,8 +212,12 @@ test('Reverse with three players: everyone decodes someone else’s word', async
     }
     await expect(tv.getByTestId('attempt')).toHaveCount(3);
     await expect(tv.getByText('Correct!')).toHaveCount(1);
-    // An owner counts a near miss.
-    await phonesReady(phones, ['count-it'], 2);
+    // An owner counts a near miss (both words may be the same player's).
+    await expect
+      .poll(async () =>
+        (await Promise.all(phones.map((p) => p.getByTestId('count-it').count()))).reduce((a, b) => a + b),
+      )
+      .toBe(2);
     const counted = await Promise.all(phones.map((p) => p.getByTestId('count-it').count()));
     const owner = phones[counted.findIndex((c) => c > 0)]!;
     await owner.getByTestId('count-it').first().click();
@@ -428,6 +434,7 @@ test('phones only: a host phone runs Bluff It and plays it, everyone sees the st
   await host.getByTestId('card-bluff').click();
   await host.getByTestId('setting-questions').selectOption('4');
   await host.getByTestId('start-game').click();
+  await skipTutorial(host);
   for (const [i, phone] of phones.entries()) {
     await phone.getByTestId('lie-input').fill(`phone lie ${i}`);
     await phone.getByTestId('lie-submit').click();
@@ -457,6 +464,7 @@ test('phones only: Sketch It puts the drawing on the phones, bots fill in', asyn
   await host.getByTestId('add-bot').click();
   await host.getByTestId('card-sketch').click();
   await host.getByTestId('start-game').click();
+  await skipTutorial(host);
   for (const phone of [host, ...friends]) {
     const box = (await phone.getByTestId('pad').boundingBox())!;
     await phone.mouse.move(box.x + 40, box.y + 40);

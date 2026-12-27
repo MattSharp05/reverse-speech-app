@@ -39,7 +39,6 @@ export interface HotState extends Timed {
   picks: Record<PlayerId, PlayerId>;
   scores: Record<PlayerId, number>;
   gained: Record<PlayerId, number>;
-  used: string[];
 }
 
 const question = (s: HotState) => s.questions[s.index]!;
@@ -118,7 +117,7 @@ export const hotTakes: GameModule<HotState, HotSettings> = {
   init(players, settings, ctx) {
     const count = Math.max(1, Math.min(15, Number(settings.questions) || 8));
     const filter = (q: HotTake) => maturityOk(settings.maturity, q);
-    let questions = deal(ctx.content.hottakes, count, ctx.rng, ctx.content.recent, filter);
+    let questions = deal(ctx.content.hottakes, count, ctx, filter);
     if (!questions.length) {
       questions = [
         {
@@ -140,7 +139,6 @@ export const hotTakes: GameModule<HotState, HotSettings> = {
       picks: {},
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       gained: {},
-      used: questions.map((q) => q.id),
     };
     return startQuestion(s, ctx);
   },
@@ -184,5 +182,5 @@ export const hotTakes: GameModule<HotState, HotSettings> = {
 
   scores: (s) => s.scores,
   done: (s) => s.phase === 'done',
-  used: (s) => s.used,
+  used: (s) => s.questions.slice(0, s.index + 1).map((q) => q.id),
 };

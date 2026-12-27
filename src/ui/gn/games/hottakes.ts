@@ -1,6 +1,6 @@
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { avatar, dubs, nameTag, scoreList } from '../core';
+import { avatar, dubs, nameTag, scoreList, voters } from '../core';
 import { choiceButton, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
@@ -78,13 +78,9 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
           h(
             'div',
             { class: `gn-candidate${v.top?.includes(r.id) ? ' top' : ''}`, 'data-testid': 'hot-candidate' },
-            h(
-              'div',
-              { class: 'gn-votes' },
-              r.voters.map((voter) => avatar(players.get(voter), 'sm')),
-            ),
             avatar(players.get(r.id), 'lg'),
             h('b', {}, `${players.get(r.id)?.name ?? '?'} · ${r.voters.length}`),
+            voters(r.voters, players, 'Picked by'),
           ),
         ),
       ),

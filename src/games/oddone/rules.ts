@@ -54,7 +54,6 @@ export interface OddState extends Timed {
   guessed: boolean | null;
   scores: Record<PlayerId, number>;
   gained: Record<PlayerId, number>;
-  used: string[];
 }
 
 const pair = (s: OddState) => s.pairs[s.round]!;
@@ -164,9 +163,7 @@ export const oddOne: GameModule<OddState, OddSettings> = {
 
   init(players, settings, ctx) {
     const rounds = Math.max(1, Math.min(8, Number(settings.rounds) || 4));
-    let pairs = deal(ctx.content.oddone, rounds, ctx.rng, ctx.content.recent, (p) =>
-      maturityOk(settings.maturity, p),
-    );
+    let pairs = deal(ctx.content.oddone, rounds, ctx, (p) => maturityOk(settings.maturity, p));
     if (!pairs.length) {
       pairs = [
         {
@@ -200,7 +197,6 @@ export const oddOne: GameModule<OddState, OddSettings> = {
       guessed: null,
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       gained: {},
-      used: pairs.map((p) => p.id),
     };
     return startRound(s, ctx);
   },
@@ -309,5 +305,5 @@ export const oddOne: GameModule<OddState, OddSettings> = {
 
   scores: (s) => s.scores,
   done: (s) => s.phase === 'done',
-  used: (s) => s.used,
+  used: (s) => s.pairs.slice(0, s.round + 1).map((p) => p.id),
 };

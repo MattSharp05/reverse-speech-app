@@ -57,7 +57,6 @@ export interface BluffState extends Timed {
   picks: Record<PlayerId, number>;
   scores: Record<PlayerId, number>;
   gained: Record<PlayerId, number>;
-  used: string[];
 }
 
 const question = (s: BluffState) => s.questions[s.index]!;
@@ -178,8 +177,7 @@ export const bluff: GameModule<BluffState, BluffSettings> = {
     const filter = (q: BluffQuestion) =>
       categoryOk(settings.category, q) &&
       (settings.difficulty === 'any' || q.difficulty === settings.difficulty);
-    let questions = deal(ctx.content.bluff, count, ctx.rng, ctx.content.recent, filter);
-    if (questions.length < count) questions = deal(ctx.content.bluff, count, ctx.rng, ctx.content.recent);
+    let questions = deal(ctx.content.bluff, count, ctx, filter, () => true);
     if (!questions.length) {
       questions = [
         {
@@ -208,7 +206,6 @@ export const bluff: GameModule<BluffState, BluffSettings> = {
       picks: {},
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       gained: {},
-      used: questions.map((q) => q.id),
     };
     return startQuestion(s, ctx);
   },
@@ -305,5 +302,5 @@ export const bluff: GameModule<BluffState, BluffSettings> = {
 
   scores: (s) => s.scores,
   done: (s) => s.phase === 'done',
-  used: (s) => s.used,
+  used: (s) => s.questions.slice(0, s.index + 1).map((q) => q.id),
 };

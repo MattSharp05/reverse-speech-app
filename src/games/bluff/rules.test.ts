@@ -73,7 +73,7 @@ describe('bluff it', () => {
     expect(s.phase).toBe('reveal');
     expect(Object.values(s.scores).every((v) => v === 0)).toBe(true);
     while (!bluff.done(s)) s = bluff.advance(s, ctx);
-    expect(s.used).toHaveLength(4);
+    expect(bluff.used(s)).toHaveLength(4);
   });
 
   it('doubles points on the last question', () => {

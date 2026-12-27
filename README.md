@@ -7,7 +7,7 @@ the room code or QR code. No app and no accounts. Players stay in the room betwe
 | Game                 | What happens                                                                                                                                                                                                       | Players |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
 | **Reverse**          | Everyone records secret words. Each round you get someone else's word played backwards, copy the sound, flip your copy, and guess.                                                                                 | 2–10    |
-| **Quip Battle**      | Two players answer each ridiculous prompt; everyone else votes for the funnier one. Final round: everyone answers one prompt.                                                                                      | 3–10    |
+| **Quip Battle**      | Two players answer each ridiculous prompt; everyone else votes for the funnier one. Final round: everyone answers one prompt, with 1–3 votes each depending on how many play.                                      | 3–10    |
 | **Bluff It**         | Write a believable fake answer to strange trivia, then find the real answer among everyone's lies.                                                                                                                 | 2–10    |
 | **Sketch It**        | Draw a secret absurd prompt on your phone, write fake titles for each other's drawings, then spot the real one.                                                                                                    | 3–10    |
 | **Odd One Out**      | Everyone gets the same secret word except one player. Give a clue, vote out the faker; if caught, they can still steal points by guessing the word.                                                                | 3–10    |
@@ -20,10 +20,15 @@ the room code or QR code. No app and no accounts. Players stay in the room betwe
 ## Playing
 
 1. On the laptop/TV: open the site and click **Host on this screen**.
-2. Friends scan the QR code (or open the site and tap **Join on my phone**) and enter the code.
+2. Friends scan the QR code (or open the site and tap **Join on my phone**), enter the code and
+   their name, and pick a character, colour and background (changeable in the lobby).
+   Nobody near the laptop? Tap 🎮 next to a player to let them pick games, start, pause and
+   skip from their phone.
 3. Pick a game, adjust its settings if you like, and **Start**. Phases run on timers; the
    host can **Pause**, **Skip**, **End game**, remove players (✕ in the lobby), and after a
-   game **Play again** or go **Back to Game Night** for another game.
+   game **Play again** or go **Back to Game Night** for another game. The first time a game is
+   played in a room, three pictures explain it. When time runs out, whatever is typed or drawn is
+   sent. Prompts don't repeat in a room until there are none left.
 4. Short of players? **🤖 Add a bot** in the lobby: the laptop plays it, answering, lying,
    scribbling and voting after a few seconds' "thinking". Remove one with its ✕. (In Reverse a
    bot's "recording" is a beep, so you can't really decode its words.)

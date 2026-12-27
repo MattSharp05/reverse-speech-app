@@ -18,8 +18,14 @@ export const ANSWER_MAX = 80;
 const INTRO_MS = secs(6);
 const RESULT_MS = secs(8);
 const SCORES_MS = secs(8);
-/** Votes each player has in the final round. */
-export const FINAL_VOTES = 3;
+const MAX_FINAL_VOTES = 3;
+
+/**
+ * Votes each player has in the final round: about half of the answers they could choose from
+ * (all but their own), so with four players it's one vote and nobody can vote for everyone.
+ */
+export const finalVotes = (answers: number): number =>
+  Math.max(1, Math.min(MAX_FINAL_VOTES, Math.floor((answers - 1) / 2)));
 
 export interface QuipSettings {
   rounds: number;
@@ -191,6 +197,13 @@ function next(s: QuipState, ctx: Ctx): QuipState {
   }
 }
 
+/** How many answers each voter may pick now (or, before anyone has answered, will be able to). */
+function votesEach(s: QuipState): number {
+  if (!isFinal(s)) return 1;
+  const voting = s.phase === 'vote' || s.phase === 'result';
+  return finalVotes(voting ? answeredCount(s.matchups[0]!) : s.players.length);
+}
+
 function allAnswered(s: QuipState): boolean {
   return s.matchups.every((m) => m.answers.every((a) => a !== null));
 }
@@ -238,11 +251,7 @@ export const quip: GameModule<QuipState, QuipSettings> = {
     const need = rounds * players.length + 1;
     const filter = (p: { maturity: 'family' | 'adult'; category: string }) =>
       maturityOk(settings.maturity, p) && categoryOk(settings.category, p);
-    let dealt = deal(ctx.content.quip, need, ctx.rng, ctx.content.recent, filter);
-    if (dealt.length < need)
-      dealt = deal(ctx.content.quip, need, ctx.rng, ctx.content.recent, (p) =>
-        maturityOk(settings.maturity, p),
-      );
+    const dealt = deal(ctx.content.quip, need, ctx, filter, (p) => maturityOk(settings.maturity, p));
     const s: QuipState = {
       phase: 'intro',
       deadline: null,
@@ -281,7 +290,7 @@ export const quip: GameModule<QuipState, QuipSettings> = {
         (c): c is number =>
           c !== null && m.answers[c] !== null && m.answers[c] !== undefined && m.authors[c] !== from,
       );
-      const max = isFinal(s) ? FINAL_VOTES : 1;
+      const max = votesEach(s);
       if (choices.length === 0 || choices.length > max || choices.length !== raw2.length) return s;
       const updated = { ...m, votes: { ...m.votes, [from]: choices } };
       const next1 = { ...s, matchups: s.matchups.map((x, i) => (i === s.current ? updated : x)) };
@@ -329,7 +338,7 @@ export const quip: GameModule<QuipState, QuipSettings> = {
       waiting,
       scores: s.scores,
       gained: s.gained,
-      votesEach: isFinal(s) ? FINAL_VOTES : 1,
+      votesEach: votesEach(s),
     };
   },
 
@@ -366,7 +375,7 @@ export const quip: GameModule<QuipState, QuipSettings> = {
       const options = m.answers.map((_, i) => i).filter((i) => m.answers[i] !== null && m.authors[i] !== bot);
       if (!options.length) return null;
       if (!isFinal(s)) return { type: 'vote', choice: pick(options, rng) };
-      const count = Math.min(options.length, 1 + Math.floor(rng() * FINAL_VOTES));
+      const count = Math.min(options.length, 1 + Math.floor(rng() * votesEach(s)));
       return { type: 'vote', choices: shuffle(options, rng).slice(0, count) };
     }
     return null;

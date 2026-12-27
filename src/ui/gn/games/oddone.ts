@@ -1,7 +1,7 @@
 import { CLUE_MAX } from '../../../games/oddone/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { avatar, draftInput, drafts, gainedBadge, nameTag, scoreList, waitingRow } from '../core';
+import { avatar, draftInput, drafts, gainedBadge, nameTag, scoreList, voters, waitingRow } from '../core';
 import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
@@ -54,13 +54,7 @@ function clueCards(v: TvCtx<View>['view'], c: TvCtx<View>, reveal: boolean): HTM
         { class: `gn-clue${isOdd ? ' odd' : ''}`, style: `--i:${i}`, 'data-testid': 'clue' },
         h('div', { class: 'gn-by' }, avatar(p, 'sm'), nameTag(p)),
         h('p', { class: 'gn-clue-text' }, v.clues?.[id] ?? '…'),
-        reveal
-          ? h(
-              'div',
-              { class: 'gn-votes' },
-              votesFor(id).map((voter) => avatar(c.players.get(voter), 'sm')),
-            )
-          : null,
+        reveal ? voters(votesFor(id), c.players, 'Suspected by') : null,
         isOdd ? h('span', { class: 'gn-option-tag odd' }, 'ODD ONE OUT', gainedBadge(v.gained[id])) : null,
       );
     }),
@@ -204,6 +198,8 @@ function phone({
           max: CLUE_MAX,
           button: 'Send clue',
           disabled: sending,
+          deadline: v.deadline,
+          paused,
           testId: 'clue',
           onSubmit: (text) => {
             drafts.delete(key);
@@ -255,6 +251,8 @@ function phone({
           max: CLUE_MAX,
           button: 'Guess',
           disabled: sending,
+          deadline: v.deadline,
+          paused,
           testId: 'odd-guess',
           onSubmit: (text) => {
             drafts.delete(key);

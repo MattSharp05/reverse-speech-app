@@ -68,6 +68,12 @@ body.gn {
   overflow: hidden;
 }
 
+/* Boxes in em too, so they shrink with everything else. */
+.gn-tv .gn-drawing {
+  width: min(100%, 42em);
+  justify-self: center;
+}
+
 .gn-tv::before {
   content: '';
   position: fixed;
@@ -255,7 +261,7 @@ body.gn {
 
 .gn-avatar {
   overflow: hidden;
-  background: color-mix(in srgb, var(--pc) 28%, #fff);
+  background: var(--bg-pick, color-mix(in srgb, var(--pc) 28%, #fff));
   box-shadow: none;
   border: 2px solid var(--ink);
   box-sizing: border-box;
@@ -1297,4 +1303,480 @@ body.gn {
 .gn textarea::placeholder {
   color: #7a6d95;
   opacity: 1;
+}
+
+/* ---------- Who wrote it, who voted for it ---------- */
+
+.gn-answer-slot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gn-answer-slot .gn-answer-card {
+  flex: 1;
+}
+
+.gn-answer-slot:nth-child(odd) .gn-answer-card {
+  background: #fff0b3;
+  rotate: -1.2deg;
+}
+
+.gn-answer-slot:nth-child(even) .gn-answer-card {
+  background: #ffdceb;
+  rotate: 1.2deg;
+}
+
+.gn-versus.results .gn-answer-card {
+  rotate: none;
+}
+
+/* The author, on a plate in their colour that sits on top of their card. */
+.gn-author {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0 0 -0.35em 0.7em;
+  padding: 0.1em 0.8em 0.1em 0.2em;
+  background: var(--pc);
+  border: 0.13em solid var(--ink);
+  border-radius: 99px;
+  font-family: var(--show);
+  font-size: 1.7em;
+  line-height: 1.1;
+  z-index: 1;
+  animation: gn-pop 0.45s var(--spring) 0.3s both;
+}
+
+.gn-author .gn-avatar {
+  --size: 2em;
+}
+
+.gn-author small {
+  font-family: Nunito, sans-serif;
+  font-weight: 800;
+  font-size: 0.6em;
+}
+
+.gn-versus.many .gn-author {
+  font-size: 1.25em;
+}
+
+.gn-versus.results .gn-answer-card {
+  padding-top: 1.3em;
+}
+
+.gn-versus.results .gn-answer-card footer {
+  border-top: 3px dashed color-mix(in srgb, var(--ink) 35%, transparent);
+  padding-top: 0.7em;
+}
+
+.gn-votes {
+  align-items: flex-start;
+  gap: 0.3em 0.5em;
+}
+
+.gn-votes-label {
+  flex-basis: 100%;
+  font-size: 0.85em;
+  font-weight: 800;
+}
+
+.gn-voter {
+  width: 4em;
+  display: grid;
+  justify-items: center;
+  gap: 0.1em;
+  animation: gn-pop 0.35s ease both;
+}
+
+.gn-voter .gn-avatar.sm {
+  --size: 2.7em;
+  animation: none;
+}
+
+.gn-voter small {
+  max-width: 100%;
+  font-size: 0.78em;
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.gn-candidate .gn-votes-label {
+  text-align: center;
+}
+
+.gn-option footer {
+  margin-top: auto;
+}
+
+.gn-option-tag {
+  font-size: 1em;
+}
+
+.still .gn-voter,
+.still .gn-author {
+  animation: none;
+}
+
+/* ---------- Lobby: the player who runs the room ---------- */
+
+.gn-tv .gn-players {
+  margin: 0;
+}
+
+.gn-tv .gn-players:has(li:nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gn-tv .gn-players:has(li:nth-child(5)) .gn-player {
+  gap: 0.3em;
+  padding: 0.25em 0.4em;
+}
+
+.gn-tv .gn-players:has(li:nth-child(5)) .gn-bot,
+.gn-tv .gn-players:has(li:nth-child(5)) .gn-trophy {
+  font-size: 0.7em;
+}
+
+.gn-player-name {
+  min-width: 0;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.gn-remote {
+  appearance: none;
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: none;
+  font-size: 0.95em;
+  padding: 0.1em 0.35em;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.gn-remote:hover,
+.gn-remote.on {
+  filter: none;
+  opacity: 1;
+  background: var(--pop);
+  border-color: var(--ink);
+}
+
+.gn-tv .gn-player {
+  position: relative;
+}
+
+.gn-tv .gn-kick {
+  position: absolute;
+  top: -0.5em;
+  right: -0.4em;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  color: var(--ink);
+  padding: 0.1em 0.35em;
+  font-size: 0.75em;
+}
+
+.gn-remote-hint {
+  font-size: 0.85em;
+  line-height: 1.25;
+}
+
+/* ---------- How to play ---------- */
+
+.gn-stage.tutorial {
+  gap: 1.4em;
+}
+
+.gn-tut {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.gn-tut li {
+  position: relative;
+  background: #fff;
+  border: var(--edge);
+  border-radius: 1.2em;
+  box-shadow: var(--drop);
+  overflow: hidden;
+  animation: gn-slam 0.5s var(--spring) both;
+  animation-delay: calc(var(--i) * 0.5s);
+}
+
+.still .gn-tut li {
+  animation: none;
+}
+
+.gn-tut-num {
+  position: absolute;
+  z-index: 1;
+  top: 0.4em;
+  left: 0.4em;
+  width: 1.7em;
+  height: 1.7em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pop);
+  border: var(--edge);
+  font-family: var(--show);
+}
+
+.gn-tut-art {
+  display: block;
+  background: color-mix(in srgb, var(--a) 45%, #fff);
+  border-bottom: var(--edge);
+}
+
+.gn-tut-art > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gn-tut-art text {
+  font-family: var(--show);
+}
+
+.gn-tut p {
+  font-weight: 800;
+  padding: 0.7em 0.9em 0.8em;
+}
+
+.gn-tv .gn-tut {
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 24em));
+  justify-content: center;
+  align-content: center;
+  gap: 1.8em;
+}
+
+.gn-tv .gn-tut p {
+  font-size: 1.45em;
+  line-height: 1.25;
+}
+
+.gn-tv .gn-tut-num {
+  font-size: 1.5em;
+}
+
+.gn-phone .gn-tut li {
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  align-items: center;
+}
+
+.gn-phone .gn-tut-num {
+  font-size: 0.85em;
+  top: 0.25em;
+  left: 0.25em;
+}
+
+.gn-phone .gn-tut-art {
+  border-bottom: 0;
+  border-right: var(--edge);
+}
+
+.gn-tut-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5em;
+}
+
+.gn-tut-foot .gn-waiting {
+  margin: 0;
+}
+
+.gn-tut-foot .gn-btn {
+  margin-left: auto;
+}
+
+.gn-tut-tap,
+.gn-tut-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gn-tut-tap 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes gn-tut-tap {
+  from {
+    transform: scale(0.86);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gn-tut-tap,
+  .gn-tut-pop {
+    animation: none;
+  }
+}
+
+/* ---------- Picking a character ---------- */
+
+.gn-form-look {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.gn-form-look > .gn-avatar {
+  --size: 92px;
+}
+
+.gn-look {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+
+.gn-look-chars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.gn-look-char {
+  appearance: none;
+  min-width: 0;
+  padding: 4px 2px 0;
+  background: #fff;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.gn-look-char svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gn-look-char.on {
+  background: var(--pop);
+  border-color: var(--ink);
+}
+
+.gn-look-char:disabled,
+.gn-look .gn-swatch:disabled {
+  opacity: 0.22;
+  cursor: default;
+}
+
+.gn-look-label {
+  font-weight: 800;
+  font-size: 0.9em;
+}
+
+.gn-look-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.gn-look .gn-swatch {
+  width: 100%;
+  height: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+
+.gn-look .gn-swatch.on {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px var(--ink);
+}
+
+.gn-myself {
+  width: 100%;
+  background: #fff;
+  border: var(--edge);
+  border-radius: 16px;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.gn-myself summary {
+  padding: 12px 0;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gn-myself[open] {
+  padding-bottom: 14px;
+}
+
+.gn-myself .gn-answer-row {
+  margin-bottom: 12px;
+}
+
+.gn-note .gn-results-actions {
+  margin-top: 14px;
+}
+
+/* ---------- Full rooms: more across, so less has to shrink ---------- */
+
+.gn-voter {
+  width: 5.4em;
+}
+
+.gn-tv .gn-sketch-row:has(.gn-option:nth-child(6)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+}
+
+.gn-tv .gn-options.column:has(.gn-option:nth-child(6)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gn-tv .gn-podium:has(li:nth-child(6)) {
+  width: min(100%, 62em);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em 1.2em;
+}
+
+.gn-tv .gn-podium:has(li:nth-child(6)) li {
+  font-size: 1.25em;
+}
+
+.gn-tv .gn-attempt {
+  flex-wrap: wrap;
+}
+
+.gn-tv .gn-attempt .gn-attempt-body {
+  flex: 1 1 60%;
+}
+
+.gn-tv .gn-entry footer {
+  flex-wrap: wrap;
+}
+
+.gn-versus.many .gn-answer-card footer {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.gn-versus.many .gn-voter {
+  width: 4.6em;
+}
+
+.gn-versus.many .gn-share {
+  align-self: flex-end;
 }

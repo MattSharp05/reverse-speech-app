@@ -1,5 +1,6 @@
 import { getClip, hasClip, putClip } from '../audio/clips';
 import { decode, encode } from '../audio/pcm';
+import { categories } from '../content/deal';
 import type { ContentLibrary } from '../content/schema';
 import { BOT_NAMES } from '../games/bots';
 import { modules as allModules } from '../games/registry';
@@ -7,8 +8,9 @@ import type { Ctx, PlayerId } from '../platform/module';
 import { randomId } from '../platform/rng';
 import {
   newRoom,
-  PLAYER_ACTIONS,
+  controlAction,
   reduceRoom,
+  settingsFor,
   type Modules,
   type RoomAction,
   type RoomState,
@@ -24,7 +26,7 @@ import {
   type Identity,
   type SavedIdentity,
 } from './crypto';
-import type { Box, GnMessage, PrivateSlot, PublicRoom } from './gnProtocol';
+import type { Box, ControlView, GnMessage, PrivateSlot, PublicRoom } from './gnProtocol';
 import { ClipAssembler, splitClip } from './protocol';
 
 /** Timers are checked this often, ms. */
@@ -45,8 +47,8 @@ export interface HostOptions {
   now?: () => number;
   rng?: () => number;
   modules?: Modules;
-  /** A game ended: its content ids, to avoid next time. */
-  onGameOver?: (used: string[]) => void;
+  /** Prompts were just shown: their content ids, for later rooms to avoid. */
+  onUsed?: (ids: string[]) => void;
   /** How long bots "think" before each move, ms (random in this range). */
   botDelay?: [number, number];
   /** A new room is phones-only (a reloaded one keeps what it was). */
@@ -151,6 +153,7 @@ export class HostRoom {
       game: game
         ? {
             id: game.id,
+            n: r.gamesStarted,
             players: game.players,
             over: game.over,
             paused: r.paused !== null,
@@ -160,6 +163,18 @@ export class HostRoom {
       result: r.result,
       wins: r.wins,
       phonesOnly: r.phonesOnly === true,
+      controller: r.controller,
+      tutorial: r.tutorial,
+    };
+  }
+
+  /** What whoever runs the room needs besides the public view: the picked game's settings. */
+  controlView(): ControlView {
+    const { selected } = this.room;
+    const kind = selected === 'quip' || selected === 'bluff' || selected === 'sketch' ? selected : null;
+    return {
+      settings: settingsFor(this.room, this.modules[selected]),
+      categories: kind ? categories(this.options.content, kind) : [],
     };
   }
 
@@ -172,6 +187,7 @@ export class HostRoom {
       acked: this.members.get(id)?.acked ?? [],
       view: playing ? module.privateView(game.state, id) : null,
       clips: playing ? [...(module.playerClips?.(game.state, id) ?? []), ...this.sharedClips()] : [],
+      control: this.room.controller === id ? this.controlView() : null,
     };
   }
 
@@ -180,6 +196,12 @@ export class HostRoom {
     const taken = this.room.players.map((p) => p.name);
     const name = BOT_NAMES.find((n) => !taken.includes(n)) ?? 'Bot';
     this.apply({ type: 'addBot', id: `bot-${randomId(this.options.rng ?? Math.random, 6)}`, name });
+  }
+
+  private control(raw: unknown): void {
+    if ((raw as { type?: unknown } | null)?.type === 'addBot') return this.addBot();
+    const action = controlAction(raw);
+    if (action) this.apply(action);
   }
 
   /** Phones-only reveals play everyone's clips on every phone (the TV would have played them). */
@@ -206,8 +228,9 @@ export class HostRoom {
     const next = reduceRoom(before, action, this.modules, this.ctx());
     if (next === before) return;
     this.room = next;
-    if (next.result && next.result !== before.result && next.game) {
-      this.options.onGameOver?.(this.modules[next.game.id].used(next.game.state));
+    if (next.used !== before.used) {
+      const known = new Set(before.used);
+      this.options.onUsed?.(next.used.filter((u) => !known.has(u)));
     }
     this.changed();
   }
@@ -289,9 +312,7 @@ export class HostRoom {
     if (this.closed) return;
     switch (message.t) {
       case 'hello':
-        return this.enqueue(message.from, () =>
-          this.hello(message.from, message.pub, message.name, message.sync === true),
-        );
+        return this.enqueue(message.from, () => this.hello(message));
       case 'act':
         return this.enqueue(message.from, () => this.act(message.from, message.box));
       case 'need':
@@ -318,7 +339,8 @@ export class HostRoom {
     else void work();
   }
 
-  private async hello(id: PlayerId, pub: string | null, name: string, sync: boolean): Promise<void> {
+  private async hello(message: Extract<GnMessage, { t: 'hello' }>): Promise<void> {
+    const { from: id, pub, name, look, sync } = message;
     let member = this.member(id);
     if (!member) {
       if (this.room.kicked.includes(id)) return;
@@ -342,9 +364,9 @@ export class HostRoom {
     const wasAway = !this.online(id);
     member.lastSeen = this.now();
     const before = this.room;
-    this.apply({ type: 'join', id, name: String(name ?? '') });
+    this.apply({ type: 'join', id, name: String(name ?? ''), look });
     // Someone (re)joining needs the state now, not at the next heartbeat.
-    if (this.room === before && (wasAway || sync)) this.broadcast();
+    if (this.room === before && (wasAway || sync === true)) this.broadcast();
     if (this.room === before) this.emit();
   }
 
@@ -365,11 +387,13 @@ export class HostRoom {
     member.lastSeen = this.now();
     if (member.acked.includes(actionId)) return this.broadcast();
     member.acked = [...member.acked, actionId].slice(-ACKED_KEPT);
-    const a = action as { type?: unknown; name?: unknown; action?: unknown };
-    if (typeof a.type === 'string' && PLAYER_ACTIONS.has(a.type as RoomAction['type'])) {
-      if (a.type === 'rename') this.apply({ type: 'rename', id, name: String(a.name ?? '') });
-      if (a.type === 'play') this.apply({ type: 'play', from: id, action: a.action });
-    }
+    const a = action as { type?: unknown; name?: unknown; look?: unknown; action?: unknown };
+    if (a.type === 'rename') this.apply({ type: 'rename', id, name: String(a.name ?? '') });
+    if (a.type === 'look') this.apply({ type: 'look', id, look: a.look });
+    if (a.type === 'ready') this.apply({ type: 'ready', id });
+    if (a.type === 'play') this.apply({ type: 'play', from: id, action: a.action });
+    // Only the player the TV put in charge runs the room.
+    if (a.type === 'control' && this.room.controller === id) this.control(a.action);
     // Acked whether or not it applied, so the phone stops resending.
     this.save();
     this.broadcast();
@@ -457,7 +481,8 @@ export class HostRoom {
       }
     }
     if (!saved) return;
-    this.room = saved.room;
+    // Rooms saved by an older version lack the newer fields.
+    this.room = { ...newRoom(this.options.code), ...saved.room };
     for (const [id, m] of Object.entries(saved.members)) {
       let key: CryptoKey | null = null;
       if (this.identity && m.pub) {

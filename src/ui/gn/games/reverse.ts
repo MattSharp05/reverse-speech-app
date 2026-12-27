@@ -2,7 +2,18 @@ import { WORD_MAX } from '../../../games/reverse/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h, toast } from '../../dom';
 import { playButton, recordButton } from '../../widgets';
-import { avatar, crew, draftInput, drafts, dubs, gainedBadge, nameTag, scoreList } from '../core';
+import {
+  autoSubmit,
+  avatar,
+  crew,
+  draftInput,
+  drafts,
+  dubs,
+  gainedBadge,
+  nameTag,
+  onNewGame,
+  scoreList,
+} from '../core';
 import { choiceButton, lookUp, phoneHead, phoneNote, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
@@ -149,6 +160,7 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
 
 /** This phone's clips for its words while recording, by row. */
 const wordClips = new Map<string, string>();
+onNewGame(() => wordClips.clear());
 
 function recordWords(v: View, priv: Priv, send: (a: unknown) => void, paused: boolean): HTMLElement {
   const rows = Array.from({ length: priv.words }, (_, i) => i);
@@ -189,18 +201,31 @@ function recordWords(v: View, priv: Priv, send: (a: unknown) => void, paused: bo
     });
     return h('li', { class: 'gn-word-row' }, h('span', { class: 'gn-num' }, String(i + 1)), input, rec, slot);
   });
-  lock.addEventListener('click', () => {
-    const words = rows.map((i) => ({
-      text: (drafts.get(key(i)) ?? '').trim(),
-      clip: wordClips.get(key(i)) ?? '',
-    }));
-    if (new Set(words.map((w) => w.text.toLowerCase())).size !== words.length)
-      return toast('Use different words.');
+  const typed = () =>
+    rows.map((i) => ({ text: (drafts.get(key(i)) ?? '').trim(), clip: wordClips.get(key(i)) ?? '' }));
+  const lockIn = (words: { text: string; clip: string }[]) => {
     send({ type: 'lockIn', words });
     rows.forEach((i) => {
       drafts.delete(key(i));
       wordClips.delete(key(i));
     });
+  };
+  lock.addEventListener('click', () => {
+    const words = typed();
+    if (new Set(words.map((w) => w.text.toLowerCase())).size !== words.length)
+      return toast('Use different words.');
+    lockIn(words);
+  });
+  // Time's up: the words that are typed and recorded go in.
+  autoSubmit('rev-words', v.deadline, paused, () => {
+    const seen = new Set<string>();
+    const words = typed().filter(({ text, clip }) => {
+      const word = text.toLowerCase();
+      if (!text || !clip || seen.has(word)) return false;
+      seen.add(word);
+      return true;
+    });
+    if (words.length) lockIn(words);
   });
   sync();
   return h(
@@ -240,12 +265,13 @@ function phone({ view: v, priv, send, paused, sending, players }: PhoneCtx<View,
         'Guess!',
       );
       const submit = () => {
-        const text = input.value.trim();
+        const text = (drafts.get(key) ?? '').trim();
         if (!text) return toast('Type your guess first.');
         drafts.delete(key);
         send({ type: 'guess', text });
       };
       go.addEventListener('click', submit);
+      autoSubmit(key, v.deadline, paused, () => (drafts.get(key) ?? '').trim() && submit());
       input.addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && submit());
       return h(
         'div',

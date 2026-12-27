@@ -9,6 +9,7 @@ import {
   type Stroke,
 } from '../../../games/sketch/rules';
 import { h, toast } from '../../dom';
+import { onNewGame } from '../core';
 
 /** Draws `strokes` on a canvas whose size is the drawing space scaled to the element. */
 export function paint(canvas: HTMLCanvasElement, strokes: Drawing, live?: Stroke): void {
@@ -55,6 +56,7 @@ export function drawingView(strokes: Drawing | null, testId = 'drawing'): HTMLEl
 }
 
 const pads = new Map<string, { strokes: Drawing; color: number; size: number }>();
+onNewGame(() => pads.clear());
 
 /** What's drawn on the pad `key` so far (copied), or an empty drawing. */
 export function padStrokes(key: string): Drawing {

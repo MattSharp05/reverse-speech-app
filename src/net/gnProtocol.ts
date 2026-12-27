@@ -1,5 +1,6 @@
 import type { GameId, Player, PlayerId } from '../platform/module';
-import type { GameResult } from '../platform/room';
+import type { Look } from '../platform/look';
+import type { GameResult, RoomAction, RoomState } from '../platform/room';
 import type { Sealed } from './crypto';
 import type { ClipMessage } from './protocol';
 
@@ -18,6 +19,8 @@ export type GnMessage =
       from: PlayerId;
       pub: string | null;
       name: string;
+      /** The character they'd like (they get the closest free one). */
+      look?: Partial<Look>;
       /** Has no state yet: send it now. */ sync?: boolean;
     }
   | {
@@ -49,6 +52,8 @@ export interface PublicRoom {
   selected: GameId;
   game: {
     id: GameId;
+    /** Counts up with every game started in the room. */
+    n: number;
     players: PlayerId[];
     over: boolean;
     paused: boolean;
@@ -58,6 +63,16 @@ export interface PublicRoom {
   wins: Record<PlayerId, number>;
   /** No TV: phones show the stage themselves. */
   phonesOnly: boolean;
+  /** Who runs the room from their phone, if anyone. */
+  controller: PlayerId | null;
+  /** How to play, showing before a game that's new to this room. */
+  tutorial: RoomState['tutorial'];
+}
+
+/** For whoever runs the room: the selected game's settings and the categories it can use. */
+export interface ControlView {
+  settings: Record<string, string | number>;
+  categories: string[];
 }
 
 /** One player's sealed slot. */
@@ -68,7 +83,26 @@ export interface PrivateSlot {
   view: unknown;
   /** Audio clips this phone should fetch (Reverse). */
   clips: string[];
+  /** Set for the player who runs the room. */
+  control: ControlView | null;
 }
 
 /** What a phone may ask for: room actions a player may take. */
-export type PlayerAction = { type: 'rename'; name: string } | { type: 'play'; action: unknown };
+export type PlayerAction =
+  | { type: 'rename'; name: string }
+  | { type: 'look'; look: Partial<Look> }
+  /** Done reading how to play. */
+  | { type: 'ready' }
+  | { type: 'play'; action: unknown }
+  /** Running the room; ignored unless the TV put this player in charge. */
+  | { type: 'control'; action: ControlAction };
+
+/** What the TV can do in the lobby and during a game, and so can the player in charge. */
+export type ControlAction =
+  | Extract<
+      RoomAction,
+      {
+        type: 'select' | 'setting' | 'start' | 'restart' | 'lobby' | 'pause' | 'resume' | 'skip' | 'kick';
+      }
+    >
+  | { type: 'addBot' };

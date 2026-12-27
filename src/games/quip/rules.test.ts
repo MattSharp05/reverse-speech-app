@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { players, testCtx } from '../../test/fixtures';
-import { quip, type QuipState } from './rules';
+import { finalVotes, quip, type QuipState } from './rules';
 
 function setup(n = 4, settings = {}) {
   const ctx = testCtx(3);
@@ -103,7 +103,7 @@ describe('quip battle', () => {
     expect(s.matchups[0]!.points[m.authors[0]!]).toBe(100);
   });
 
-  it('plays rounds, then a final everyone answers with three votes each, then ends', () => {
+  it('plays rounds, then a final everyone answers and votes on once, then ends', () => {
     const { ctx, s: s0 } = setup(4, { rounds: 1 });
     let s = s0;
     for (let i = 0; i < 30 && !(s.hasFinal && s.round === 1 && s.phase === 'answer'); i++)
@@ -116,10 +116,16 @@ describe('quip battle', () => {
     const own = s.matchups[0]!.authors.indexOf('p0');
     expect(quip.act(s, 'p0', { type: 'vote', choices: [own] }, ctx)).toBe(s);
     const others = [0, 1, 2, 3].filter((i) => i !== own);
-    s = quip.act(s, 'p0', { type: 'vote', choices: others }, ctx);
-    expect(s.matchups[0]!.votes.p0).toEqual(others);
+    expect((quip.view(s) as { votesEach: number }).votesEach).toBe(1);
+    expect(quip.act(s, 'p0', { type: 'vote', choices: others }, ctx)).toBe(s);
+    s = quip.act(s, 'p0', { type: 'vote', choices: [others[0]] }, ctx);
+    expect(s.matchups[0]!.votes.p0).toEqual([others[0]]);
     while (s.phase !== 'done') s = quip.advance(s, ctx);
     expect(quip.done(s)).toBe(true);
+  });
+
+  it('gives more final votes to bigger groups, never enough for everyone', () => {
+    expect([2, 3, 4, 5, 6, 7, 8, 10].map(finalVotes)).toEqual([1, 1, 1, 2, 2, 3, 3, 3]);
   });
 
   it('private views only show your own prompts', () => {

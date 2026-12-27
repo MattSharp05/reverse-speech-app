@@ -9,6 +9,10 @@ export interface Player {
   name: string;
   /** Index into the player colour palette. */
   color: number;
+  /** Which drawn character (see `look.ts`); missing in rooms saved before players could pick. */
+  char?: number;
+  /** Index into the background palette. */
+  bg?: number;
   /** Played by the TV itself. */
   bot?: boolean;
 }
@@ -18,6 +22,8 @@ export interface Ctx {
   now: number;
   rng: Rng;
   content: ContentLibrary;
+  /** Ids of prompts this room has already seen, oldest first: never dealt again while others are left. */
+  used?: ReadonlySet<string>;
 }
 
 /** Every game state carries the deadline of its current phase (host clock, ms), or null. */
@@ -51,7 +57,7 @@ export interface GameModule<S extends Timed = Timed, Settings = Record<string, s
   privateView(state: S, player: PlayerId): unknown;
   scores(state: S): Record<PlayerId, number>;
   done(state: S): boolean;
-  /** Content ids this game used, remembered so the next games avoid them. */
+  /** Content ids shown so far (not ones only dealt), so the room never sees them again. */
   used(state: S): string[];
   /** Audio clip ids the game refers to (Reverse): the TV fetches any it lacks. */
   clips?(state: S): string[];

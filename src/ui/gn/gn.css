@@ -281,7 +281,7 @@ body.gn #app {
 }
 
 .gn-cards.compact {
-  grid-template-columns: repeat(auto-fill, minmax(12.5em, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(14.5em, 1fr));
   gap: 0.9em;
 }
 
@@ -455,13 +455,36 @@ body.gn #app {
 /* ---------- TV frame ---------- */
 
 .gn-tv {
-  font-size: clamp(15px, 1.15vw, 44px);
+  font-size: clamp(9px, min(1.15vw, 2vh), 44px);
 }
 
+/* Exactly one screen, never scrolled: `fit.ts` shrinks what's in `.gn-fit` until it fits. */
 .gn-tv-frame {
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+.gn-fit {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gn-tv .gn-btn {
+  min-height: 2.8em;
+}
+.gn-tv .gn-btn.small {
+  min-height: 2.4em;
+}
+.gn-tv .gn-btn.big {
+  min-height: 3em;
+}
+.gn-tv .gn-select {
+  min-height: 2.6em;
+  font-size: 1em;
 }
 
 .gn-bar {
@@ -512,21 +535,21 @@ body.gn #app {
 /* ---------- Lobby ---------- */
 
 .gn-lobby {
-  flex: 1;
   display: grid;
-  grid-template-columns: minmax(16em, 22em) 1fr;
-  gap: 2em;
-  padding: 2em;
+  grid-template-columns: 29em minmax(0, 1fr);
+  gap: 1.6em;
+  padding: 1.4em 2em;
+  align-content: start;
 }
 
 .gn-join-panel {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 24px;
-  padding: 1.6em;
+  padding: 1.2em;
   display: flex;
   flex-direction: column;
-  gap: 0.7em;
+  gap: 0.6em;
   align-self: start;
 }
 
@@ -535,9 +558,7 @@ body.gn #app {
   border-radius: 16px;
   padding: 0.6em;
   width: 100%;
-  max-width: 15em;
   box-sizing: border-box;
-  align-self: center;
 }
 
 .gn-qr svg {
@@ -546,14 +567,22 @@ body.gn #app {
   height: auto;
 }
 
+.gn-join-how {
+  display: grid;
+  grid-template-columns: 12em minmax(0, 1fr);
+  gap: 1em;
+  align-items: center;
+}
+
 .gn-join-url {
-  text-align: center;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 1.05em;
+  overflow-wrap: anywhere;
+  margin-bottom: 0.8em;
 }
 
 .gn-code {
-  font-size: 4.2em;
+  font-size: 3.6em;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-align: center;

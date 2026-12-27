@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testCtx } from '../test/fixtures';
 import type { Channel } from './channel';
-import type { GnMessage } from './gnProtocol';
+import type { ControlAction, GnMessage } from './gnProtocol';
 import { AWAY_MS, HostRoom } from './host';
 import { PlayerClient } from './player';
 import { bridge } from './bridge';
@@ -79,6 +79,7 @@ describe('Game Night networking', () => {
     const { hub, host, phones } = await party(['Ann', 'Bo', 'Cy']);
     host.dispatch({ type: 'select', game: 'sketch' });
     host.dispatch({ type: 'start' });
+    host.dispatch({ type: 'skip' }); // past how to play
     await settle();
     const prompts = phones.map((p) => (p.slot?.view as { prompt: string }).prompt);
     expect(new Set(prompts).size).toBe(3);
@@ -90,6 +91,7 @@ describe('Game Night networking', () => {
     const { hub, host, phones } = await party(['Ann', 'Bo']);
     host.dispatch({ type: 'select', game: 'bluff' });
     host.dispatch({ type: 'start' });
+    host.dispatch({ type: 'skip' }); // past how to play
     await settle();
     phones[0]!.dispatch({ type: 'play', action: { type: 'lie', text: 'a fib' } });
     await settle();
@@ -107,6 +109,7 @@ describe('Game Night networking', () => {
     const { hub, host, phones } = await party(['Ann', 'Bo']);
     host.dispatch({ type: 'select', game: 'bluff' });
     host.dispatch({ type: 'start' });
+    host.dispatch({ type: 'skip' }); // past how to play
     await settle();
     const victim = phones[0]!.id;
     const fake = hub.channel();
@@ -147,6 +150,7 @@ describe('Game Night networking', () => {
     const { host, phones } = await party(['Ann', 'Bo']);
     host.dispatch({ type: 'select', game: 'bluff' });
     host.dispatch({ type: 'start' });
+    host.dispatch({ type: 'skip' }); // past how to play
     phones[1]!.close();
     await vi.advanceTimersByTimeAsync(AWAY_MS + 1000);
     expect(host.publicRoom().players.find((p) => p.name === 'Bo')!.online).toBe(false);
@@ -181,6 +185,7 @@ describe('Game Night networking', () => {
     expect(again.room.players.map((p) => p.name)).toEqual(['Ann', 'Bo']);
     again.dispatch({ type: 'select', game: 'bluff' });
     again.dispatch({ type: 'start' });
+    again.dispatch({ type: 'skip' }); // past how to play
     await settle();
     expect(phone.slot?.view).not.toBeNull();
   });
@@ -213,6 +218,7 @@ describe('Game Night networking', () => {
     expect(host.publicRoom().players.every((p) => p.online)).toBe(true);
     host.dispatch({ type: 'select', game: 'bluff' });
     host.dispatch({ type: 'start' });
+    host.dispatch({ type: 'skip' }); // past how to play
     await vi.advanceTimersByTimeAsync(1000);
     const state = host.room.game!.state as unknown as { lies: Record<string, string>; phase: string };
     expect(Object.keys(state.lies)).toHaveLength(2);
@@ -253,6 +259,7 @@ describe('Game Night networking', () => {
     expect(friend.room?.phonesOnly).toBe(true);
     host.dispatch({ type: 'select', game: 'bluff' });
     host.dispatch({ type: 'start' });
+    host.dispatch({ type: 'skip' }); // past how to play
     await settle();
     me.dispatch({ type: 'play', action: { type: 'lie', text: 'from the host phone' } });
     friend.dispatch({ type: 'play', action: { type: 'lie', text: 'from a friend' } });
@@ -261,5 +268,64 @@ describe('Game Night networking', () => {
     expect(me.hasPending()).toBe(false);
     // The host's own player still gets only its own private view, sealed like anyone's.
     expect((me.slot?.view as { lie: string }).lie).toBe('from the host phone');
+  });
+
+  it('lets only the chosen player run the room from their phone', async () => {
+    const { host, phones } = await party(['Ann', 'Bo', 'Cy']);
+    const [ann, bo] = phones as [PlayerClient, PlayerClient];
+    const control = (phone: PlayerClient, action: ControlAction) =>
+      phone.dispatch({ type: 'control', action });
+    control(bo, { type: 'select', game: 'bluff' });
+    await settle();
+    expect(host.room.selected).toBe('quip'); // nobody's in charge yet
+
+    host.dispatch({ type: 'controller', id: ann.id });
+    await settle();
+    expect(ann.slot?.control?.settings).toMatchObject({ rounds: 2 });
+    expect(ann.slot?.control?.categories).toEqual(['general']);
+    expect(bo.slot?.control).toBeNull();
+    control(ann, { type: 'select', game: 'bluff' });
+    control(ann, { type: 'setting', game: 'bluff', key: 'questions', value: 4 });
+    control(ann, { type: 'addBot' });
+    control(ann, { type: 'start' });
+    control(bo, { type: 'lobby' });
+    await settle();
+    expect(host.room).toMatchObject({ selected: 'bluff', settings: { bluff: { questions: 4 } } });
+    expect(host.room.players).toHaveLength(4);
+    expect(ann.room?.tutorial?.game).toBe('bluff');
+    // A late tap on "skip" for a phase that's over does nothing.
+    control(ann, { type: 'skip', deadline: 1 });
+    await settle();
+    expect(host.room.tutorial).not.toBeNull();
+    control(ann, { type: 'skip', deadline: host.room.tutorial!.deadline });
+    await settle();
+    expect(host.room.game?.id).toBe('bluff');
+    // The phone can't hand itself what isn't on the list.
+    ann.dispatch({ type: 'control', action: { type: 'controller', id: bo.id } as never });
+    await settle();
+    expect(host.room.controller).toBe(ann.id);
+    host.dispatch({ type: 'controller', id: null });
+    control(ann, { type: 'lobby' });
+    await settle();
+    expect(host.room.game).not.toBeNull();
+  });
+
+  it('phones join as the character they picked, and can change it', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const hub = new Hub();
+    const { content } = testCtx();
+    const host = await HostRoom.open({ code: 'LOOK', channel: hub.channel(), content });
+    const phone = await PlayerClient.open({
+      code: 'LOOK',
+      name: 'Ann',
+      look: { char: 12, color: 8, bg: 3 },
+      channel: hub.channel(),
+      storage: new MemoryStorage(),
+    });
+    await settle();
+    expect(host.room.players[0]).toMatchObject({ char: 12, color: 8, bg: 3 });
+    phone.dispatch({ type: 'look', look: { char: 20 } });
+    await settle();
+    expect(phone.room?.players[0]).toMatchObject({ char: 20, color: 8, bg: 3 });
   });
 });

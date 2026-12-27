@@ -54,3 +54,33 @@ answer better.
 - iPhones mute page audio when the ring switch is off unless the page declares itself a player
   (`navigator.audioSession.type = 'playback'`). Reverse stays on `auto`: it needs the microphone.
 - If the browser still blocks the sound (a reloaded TV page), a large "Turn the sound on" button shows.
+
+## Never two at once
+
+"Play again" used to start the new music under the old: the winner's fanfare is 25 seconds long and
+nothing could stop it. One object (`music`) now owns every sound:
+
+- At most one looping track, and the sting on top of it. The track is silent for as long as the
+  sting really lasts. Only the time's-up gong may run into the sting after it.
+- Every change of phase, game or screen calls `newMoment()`: stings still playing fade out in 0.3 s,
+  and ones still loading are dropped when they arrive.
+- The old track starts fading before the new one has loaded.
+- Nothing starts while the browser has the audio clock stopped; it would all sound together later.
+- One tab of a browser has the music: opening a second room silences the first.
+
+`window.__music.sounding()` lists what's audible; `tests/e2e/party.spec.ts` checks it.
+
+Sources:
+
+1. **Phaser, Audio concepts**: keep the sound you started and stop it when the scene changes.
+   <https://phaser.io/oss/docs/phaser/concepts/audio>
+2. **MDN, AudioBufferSourceNode**: a source plays once and is stopped only through its own
+   reference. <https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode>
+3. **MDN, Web Audio best practices**: check the context's state, and ramp gains rather than jump.
+   <https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices>
+4. **W3C, Web Audio 1.1**: how scheduled gain changes and stops behave.
+   <https://www.w3.org/TR/webaudio-1.1/>
+5. **web.dev, Developing game audio**: crossfade between tracks with a gain node each.
+   <https://web.dev/articles/webaudio-games>
+6. **Chrome, Autoplay policy**: a context made before a tap stays suspended.
+   <https://developer.chrome.com/blog/autoplay>

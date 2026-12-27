@@ -96,13 +96,12 @@ export function tickTimes(leftS: number): number[] {
 
 const FADE_S = 0.8;
 const CUT_S = 0.15;
-/** Each sting's gain (evening out the recordings), and how long the music dips under it, s. */
-const STINGS: Record<Sting, { gain: number; duckS: number }> = {
-  reveal: { gain: 0.8, duckS: 3 },
-  winner: { gain: 0.8, duckS: 9 },
-  drumroll: { gain: 2.5, duckS: 3.5 },
-  timeup: { gain: 1, duckS: 1.2 },
-};
+/** Each sting's gain, evening out the recordings. The music is silent under all of them. */
+const STINGS: Record<Sting, number> = { reveal: 0.8, winner: 0.8, drumroll: 2.5, timeup: 1 };
+/** The music starts coming back this long before a sting's tail ends, s. */
+const DUCK_TAIL_S = 0.8;
+/** A track that takes longer than this to arrive is given up on (and asked for again), ms. */
+const LOAD_TIMEOUT_MS = 20_000;
 const VOLUME_KEY = 'gn:music-volume';
 /** Loud enough to carry a room from a laptop's speakers. */
 const DEFAULT_VOLUME = 0.85;
@@ -123,11 +122,17 @@ function setAudioSession(type: 'playback' | 'auto'): void {
 }
 
 interface Voice {
-  track: Track;
+  name: Track | Sting;
   source: AudioBufferSourceNode;
   gain: GainNode;
+  /** When it ends by itself (stings), on the audio clock. */
+  endsAt: number;
 }
 
+/**
+ * One owner for everything musical. At most one track and one sting sound at a time (`timeup`
+ * may run into the sting after it), and moving to another moment fades both out.
+ */
 class MusicPlayer {
   volume = storedVolume();
   /** The browser refused to start audio before a click (shown as a hint on the TV). */
@@ -141,7 +146,15 @@ class MusicPlayer {
   private duck!: GainNode;
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
   private voice: Voice | null = null;
+  private stings: Voice[] = [];
   private wanted: Track | null = null;
+  /** Goes up whenever the moment changes: anything still loading for the old one is dropped. */
+  private moment = 0;
+  /** This tab hosts a room. */
+  private hosting = false;
+  /** Another tab of this browser hosts now, and has the music. */
+  private elsewhere = false;
+  private tabs: BroadcastChannel | null = null;
   private level = 1;
   private ticks: { deadline: number; gain: GainNode } | null = null;
   private readonly listeners = new Set<() => void>();
@@ -165,6 +178,7 @@ class MusicPlayer {
     if (scene.track === null && !this.ctx) return;
     const ctx = this.context();
     if (!ctx) return;
+    if (this.elsewhere) scene = { track: null, level: 0, hurryMs: 0 };
     // iPhones mute page audio when the ring switch is off, unless the page says it's a player.
     // Never in Reverse: phones record there, and a player isn't allowed the microphone.
     setAudioSession(scene.track && !scene.track.startsWith('reverse') ? 'playback' : 'auto');
@@ -174,6 +188,15 @@ class MusicPlayer {
     this.preload(scene.track);
     this.level = scene.level;
     const hurry = track === 'urgent' && deadline !== null;
+    if (ctx.state !== 'running') {
+      // The audio clock is stopped: anything started now would pile up and sound at once later.
+      if (this.voice) this.fade(this.voice, 0);
+      this.voice = null;
+      this.playing = null;
+      this.wanted = null;
+      this.stopTicks();
+      return;
+    }
     if (track !== this.wanted) {
       const cut = hurry || this.wanted === 'urgent';
       this.wanted = track;
@@ -185,23 +208,65 @@ class MusicPlayer {
     else this.stopTicks();
   }
 
+  /**
+   * The room moved on (another phase, another game, back to the lobby): whatever fanfare was
+   * still playing, or still loading, belongs to the moment before.
+   */
+  newMoment(): void {
+    this.moment++;
+    this.stopStings();
+  }
+
   sting(name: Sting, delayS = 0): void {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running' || this.elsewhere) return;
+    const moment = this.moment;
+    const at = ctx.currentTime + delayS;
     void this.load(name).then((buffer) => {
-      if (!buffer) return;
-      const at = ctx.currentTime + delayS;
+      if (!buffer || moment !== this.moment || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const start = Math.max(at, now);
       const source = new AudioBufferSourceNode(ctx, { buffer });
-      source.connect(new GainNode(ctx, { gain: STINGS[name].gain })).connect(this.master);
-      source.start(at);
-      const duck = this.duck.gain;
-      duck.setTargetAtTime(name === 'timeup' ? 0.02 : 0.3, at, 0.03);
-      duck.setTargetAtTime(1, at + STINGS[name].duckS, 0.3);
+      const gain = new GainNode(ctx, { gain: STINGS[name] });
+      source.connect(gain).connect(this.master);
+      source.start(start);
+      const voice: Voice = { name, source, gain, endsAt: start + buffer.duration };
+      this.stings.push(voice);
+      source.onended = () => (this.stings = this.stings.filter((v) => v !== voice));
+      // One schedule for the music underneath: silent from the first sting to the last one's tail.
+      const duck = this.hold(this.duck.gain, now);
+      duck.setTargetAtTime(0, this.stings.length > 1 ? now : start, 0.04);
+      duck.setTargetAtTime(1, Math.max(...this.stings.map((v) => v.endsAt)) - DUCK_TAIL_S, 0.4);
     });
+  }
+
+  /** What's sounding right now, fading ones left out (for tests). */
+  sounding(): string[] {
+    const now = this.ctx?.currentTime ?? 0;
+    return [...(this.voice ? [this.voice] : []), ...this.stings.filter((v) => v.endsAt > now)].map(
+      (v) => v.name,
+    );
+  }
+
+  /** This tab hosts a room now: it has the music, and any other tab hosting one goes quiet. */
+  claim(): void {
+    this.hosting = true;
+    this.elsewhere = false;
+    if (typeof BroadcastChannel === 'undefined') return;
+    if (!this.tabs) {
+      this.tabs = new BroadcastChannel('gn-music');
+      this.tabs.onmessage = () => {
+        if (!this.hosting) return;
+        this.elsewhere = true;
+        this.newMoment();
+      };
+    }
+    this.tabs.postMessage('claim');
   }
 
   /** Called on any tap: browsers allow audio only once the page has been interacted with. */
   resume(create = false): void {
+    if (this.hosting && this.elsewhere) this.claim();
     const ctx = this.ctx ?? (create ? this.context() : null);
     if (!ctx || ctx.state === 'running') return;
     void ctx
@@ -210,8 +275,33 @@ class MusicPlayer {
       .catch(() => undefined);
   }
 
+  /** The room closed. */
   stopAll(): void {
+    this.hosting = false;
+    this.newMoment();
     this.update({ track: null, level: 0, hurryMs: 0 }, null);
+  }
+
+  /** Freezes a gain where it is, ready for new changes from there. */
+  private hold(param: AudioParam, now: number): AudioParam {
+    const value = param.value;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(value, now);
+    return param;
+  }
+
+  private fade({ gain, source }: Voice, fadeS: number): void {
+    const now = this.ctx!.currentTime;
+    this.hold(gain.gain, now).linearRampToValueAtTime(0, now + fadeS);
+    source.stop(now + fadeS + 0.02);
+  }
+
+  private stopStings(): void {
+    if (!this.ctx || !this.stings.length) return;
+    for (const voice of this.stings) this.fade(voice, 0.3);
+    this.stings = [];
+    const now = this.ctx.currentTime;
+    this.hold(this.duck.gain, now).setTargetAtTime(1, now + 0.2, 0.15);
   }
 
   private setBlocked(blocked: boolean): void {
@@ -246,7 +336,7 @@ class MusicPlayer {
   private load(name: Track | Sting): Promise<AudioBuffer | null> {
     let buffer = this.buffers.get(name);
     if (!buffer) {
-      buffer = fetch(`/music/${name}.mp3`)
+      buffer = fetch(`/music/${name}.mp3`, { signal: AbortSignal.timeout?.(LOAD_TIMEOUT_MS) })
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((data) => this.ctx!.decodeAudioData(data))
         .catch(() => {
@@ -264,23 +354,19 @@ class MusicPlayer {
     if (!game || this.buffers.has(`${game}-answer`)) return;
     for (const name of this.buffers.keys())
       if (/-(answer|vote)$/.test(name) && !name.startsWith(`${game}-`)) this.buffers.delete(name);
-    for (const name of [`${game}-answer`, `${game}-vote`, 'urgent', 'timeup', 'reveal'])
+    for (const name of [`${game}-answer`, `${game}-vote`, 'urgent', 'timeup', 'reveal', 'scores', 'winner'])
       void this.load(name as Track);
   }
 
   private async swap(track: Track | null, fadeS: number, deadline: number | null): Promise<void> {
     const ctx = this.ctx!;
+    // The old track goes now, however long the new one takes to load.
+    if (this.voice) this.fade(this.voice, fadeS);
+    this.voice = null;
     const buffer = track ? await this.load(track) : null;
-    if (track !== this.wanted) return; // overtaken while loading
+    // Overtaken while loading, or already started by a second request for the same track.
+    if (track !== this.wanted || this.voice) return;
     const now = ctx.currentTime;
-    if (this.voice) {
-      const { gain, source } = this.voice;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setValueAtTime(gain.gain.value, now);
-      gain.gain.linearRampToValueAtTime(0, now + fadeS);
-      source.stop(now + fadeS + 0.05);
-      this.voice = null;
-    }
     this.playing = buffer ? track : null;
     if (!track || !buffer) {
       if (track) this.wanted = null; // failed to load: ask again on the next update
@@ -297,7 +383,7 @@ class MusicPlayer {
     }
     source.connect(gain).connect(this.duck);
     source.start(now);
-    this.voice = { track, source, gain };
+    this.voice = { name: track, source, gain, endsAt: Infinity };
   }
 
   /** A tick on each second the timer shows, scheduled on the audio clock so they never wobble. */
