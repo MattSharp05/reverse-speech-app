@@ -442,14 +442,7 @@ body.gn {
 .gn-cards.compact .gn-card-art {
   aspect-ratio: auto;
   height: 5.6em;
-  padding: 0.5em;
   box-sizing: border-box;
-}
-
-.gn-cards.compact .gn-card-art svg {
-  display: block;
-  width: 100%;
-  height: 4.6em;
 }
 
 .gn-cards.compact .gn-card-body {
@@ -1069,7 +1062,9 @@ body.gn {
 }
 
 .gn-choice:disabled {
-  opacity: 0.55;
+  opacity: 1;
+  background: #e9e1d0;
+  box-shadow: none;
 }
 
 .gn-choice.person {
@@ -1289,4 +1284,17 @@ body.gn {
   .gn-crew-member .gn-avatar.lg {
     width: 4em;
   }
+}
+
+/* Straight on a game's colour, grey text gets lost: small print there is ink too. */
+.gn-mini,
+.gn-stage,
+.gn-results {
+  --muted: var(--ink);
+}
+
+.gn input::placeholder,
+.gn textarea::placeholder {
+  color: #7a6d95;
+  opacity: 1;
 }

@@ -45,5 +45,7 @@ Playwright · ESLint + Prettier.
 
 - Rules change → unit test next to the rules. New screen flow → cover it in `tests/e2e/`.
 - E2E never needs Supabase: `?net=local` with pages of one context (`tests/e2e/gamenight.ts`).
+- iPhones run Safari: never size an `<svg>` with `height: 100%` inside an `aspect-ratio` box (it
+  overflows there but not in Chrome); pin it with `position: absolute` or use `height: auto`.
 - Supabase URL/key come only from `VITE_SUPABASE_*` env vars; never commit keys.
 - Content: only import sources whose license allows it; record them in CREDITS.md.

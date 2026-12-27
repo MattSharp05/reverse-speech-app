@@ -287,7 +287,6 @@ body.gn #app {
 
 .gn-cards.compact .gn-card-art {
   aspect-ratio: 2 / 1;
-  padding: 4% 12%;
 }
 
 .gn-cards.compact .gn-card-body {
@@ -338,15 +337,27 @@ body.gn #app {
     var(--surface) 70%
   );
   aspect-ratio: 5 / 3;
-  display: grid;
-  place-items: center;
-  padding: 8%;
+  position: relative;
 }
 
 .gn-art,
 .gn-art svg {
+  display: block;
   width: 100%;
   height: 100%;
+}
+
+/* Pinned to its box: Safari won't take a percentage height from an `aspect-ratio` parent. */
+.gn-card-art .gn-art {
+  position: absolute;
+  inset: 8%;
+  width: auto;
+  height: auto;
+}
+
+.gn-card-art .gn-art svg {
+  position: absolute;
+  inset: 0;
 }
 
 .gn-card:hover .gn-art svg {
@@ -525,7 +536,6 @@ body.gn #app {
   padding: 0.6em;
   width: 100%;
   max-width: 15em;
-  aspect-ratio: 1;
   box-sizing: border-box;
   align-self: center;
 }
@@ -533,7 +543,7 @@ body.gn #app {
 .gn-qr svg {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 
 .gn-join-url {
