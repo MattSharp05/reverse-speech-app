@@ -1,24 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { players, testCtx } from '../../test/fixtures';
-import { hotTakes, MAJORITY_POINTS, type HotState } from './rules';
+import { hotTakes, MAJORITY_POINTS } from './rules';
 
-function setup(mix: string) {
+function setup() {
   const ctx = testCtx(8);
-  return { ctx, s: hotTakes.init(players(3), { ...hotTakes.defaults, mix }, ctx) };
+  return { ctx, s: hotTakes.init(players(3), hotTakes.defaults, ctx) };
 }
 
 describe('hot takes', () => {
-  it('deals only the kind of question asked for', () => {
-    expect(setup('who').s.questions.every((q) => q.kind === 'who')).toBe(true);
-    expect(setup('scale').s.questions.every((q) => q.kind === 'scale')).toBe(true);
+  it('asks only “who” questions: there is no rating, by setting or by action', () => {
+    expect(hotTakes.settings.map((d) => d.key)).toEqual(['questions', 'answerSecs', 'maturity']);
+    const { ctx, s } = setup();
+    expect(s.questions).toHaveLength(hotTakes.defaults.questions);
+    expect(hotTakes.act(s, 'p0', { type: 'rate', own: 3, guess: 3 }, ctx)).toBe(s);
   });
 
-  it('“who” questions: points for picking who the group picked', () => {
-    const { ctx, s: s0 } = setup('who');
+  it('points for picking who the group picked', () => {
+    const { ctx, s: s0 } = setup();
     let s = hotTakes.act(s0, 'p0', { type: 'pick', player: 'p1' }, ctx);
     expect(hotTakes.act(s, 'p0', { type: 'pick', player: 'p2' }, ctx)).toBe(s); // once
     expect(hotTakes.act(s, 'p1', { type: 'pick', player: 'nobody' }, ctx)).toBe(s);
-    expect(hotTakes.act(s, 'p1', { type: 'rate', own: 3, guess: 3 }, ctx)).toBe(s); // wrong kind
     s = hotTakes.act(s, 'p1', { type: 'pick', player: 'p1' }, ctx); // yourself is fine
     s = hotTakes.act(s, 'p2', { type: 'pick', player: 'p0' }, ctx);
     expect(s.phase).toBe('reveal');
@@ -26,21 +27,8 @@ describe('hot takes', () => {
     expect(s.scores).toEqual({ p0: MAJORITY_POINTS, p1: MAJORITY_POINTS, p2: 0 });
   });
 
-  it('scale questions: closer guesses at the average score more', () => {
-    const { ctx, s: s0 } = setup('scale');
-    let s: HotState = s0;
-    expect(hotTakes.act(s, 'p0', { type: 'rate', own: 11, guess: 5 }, ctx)).toBe(s);
-    s = hotTakes.act(s, 'p0', { type: 'rate', own: 2, guess: 5 }, ctx); // average will be 5: exact
-    s = hotTakes.act(s, 'p1', { type: 'rate', own: 5, guess: 7 }, ctx); // 2 off
-    s = hotTakes.act(s, 'p2', { type: 'rate', own: 8, guess: 10 }, ctx); // 5 off
-    expect(s.phase).toBe('reveal');
-    expect(s.scores).toEqual({ p0: 1000, p1: 500, p2: 0 });
-    const view = hotTakes.view(s) as { average: number };
-    expect(view.average).toBe(5);
-  });
-
   it('keeps answers hidden until the reveal, and ends', () => {
-    const { ctx, s: s0 } = setup('who');
+    const { ctx, s: s0 } = setup();
     const s = hotTakes.act(s0, 'p0', { type: 'pick', player: 'p1' }, ctx);
     expect((hotTakes.view(s) as { picks: unknown }).picks).toBeNull();
     let t = s;

@@ -1,91 +1,101 @@
-# Hot Takes (original). who | maturity | text  — or — scale | maturity | text | low label | high label
-who | family | Who is most likely to survive a zombie apocalypse?
-who | family | Who is most likely to become famous?
-who | family | Who would win a hot dog eating contest?
-who | family | Who is most likely to get lost in their own neighborhood?
-who | family | Who would be the worst roommate?
-who | family | Who is most likely to cry at a commercial?
-who | family | Who is most likely to adopt ten cats?
-who | family | Who would last the longest without their phone?
-who | family | Who is most likely to start a cult by accident?
-who | family | Who gives the best advice?
-who | family | Who is secretly the most competitive?
-who | family | Who would be the first to die in a horror movie?
-who | family | Who is most likely to win the lottery and lose the ticket?
-who | family | Who is most likely to be late to their own wedding?
-who | family | Who would make the best president?
-who | family | Who is most likely to talk their way out of a speeding ticket?
-who | family | Who has the worst taste in music?
-who | family | Who is most likely to go viral for something embarrassing?
-who | family | Who would be the best at a heist?
-who | family | Who is most likely to fall asleep at a party?
-who | family | Who would survive longest on a desert island?
-who | family | Who is most likely to become a reality TV star?
-who | family | Who is the worst driver?
-who | family | Who is most likely to laugh at the wrong moment?
-who | family | Who would be the worst at keeping a secret?
-who | family | Who is most likely to still be awake at 4 a.m.?
-who | family | Who would you call to help hide a body (hypothetically)?
-who | family | Who is most likely to own a boat they can't sail?
-who | family | Who is most likely to argue with a referee?
-who | family | Who would be the best stand-up comedian?
-who | family | Who is most likely to forget everyone's birthday?
-who | family | Who is most likely to become a millionaire?
-who | family | Who takes the longest to reply to a text?
-who | family | Who is most likely to try a weird food first?
-who | family | Who would be the scariest boss?
-who | family | Who is most likely to move abroad on a whim?
-who | family | Who is the most dramatic?
-who | family | Who would win in a fight against a goose?
-who | family | Who is most likely to get kicked out of a museum?
-who | family | Who has the most chaotic phone screen?
-who | adult | Who is most likely to drunk-text their ex?
-who | adult | Who is most likely to get married in Vegas?
-who | adult | Who has the wildest browser history?
-who | adult | Who is most likely to get banned from a bar?
-who | adult | Who is most likely to have a secret OnlyFans?
-who | adult | Who is most likely to sleep through their own hangover brunch?
-who | adult | Who would be the worst wingman?
-who | adult | Who is most likely to hook up with a coworker?
-who | adult | Who is most likely to lie about their age on a dating app?
-who | adult | Who is most likely to end up in jail for something stupid?
-scale | family | Pineapple on pizza | Crime | Delicious
-scale | family | Cereal is a soup | Absolutely not | Obviously yes
-scale | family | Is a hot dog a sandwich? | No way | Definitely
-scale | family | Mornings | Torture | Best time of day
-scale | family | Camping | Nightmare | Paradise
-scale | family | Cats vs dogs | Team cat | Team dog
-scale | family | Socks with sandals | Never | Iconic
-scale | family | Reality TV | Brain rot | Art
-scale | family | Karaoke | I'd rather die | Hand me the mic
-scale | family | Small talk | Painful | Love it
-scale | family | Horror movies | Can't watch | Can't get enough
-scale | family | Texting vs calling | Text only | Call me
-scale | family | Surprise parties | Hate them | Love them
-scale | family | Leftovers for breakfast | Gross | Elite
-scale | family | Board games | Boring | Best night ever
-scale | family | Going to the gym | Avoid it | Daily ritual
-scale | family | Spicy food | Mild please | Burn me
-scale | family | Being early | Pointless | Essential
-scale | family | Theme parks | Overrated | Pure joy
-scale | family | Remakes of old movies | Stop it | Bring them on
-scale | family | Cilantro | Tastes like soap | Delicious
-scale | family | Sleeping with socks on | Monster | Cozy
-scale | family | Putting ketchup on everything | Disgusting | Perfect
-scale | family | Social media | Delete it all | Can't live without
-scale | family | Winter | Worst season | Best season
-scale | family | Road trips | Endless suffering | Peak adventure
-scale | family | Eating dessert first | Chaos | Genius
-scale | family | Weddings | Expensive torture | Best party
-scale | family | Self-checkout | Hate it | Love it
-scale | family | Voice messages | Unacceptable | Perfectly fine
-scale | family | Crocs | Fashion crime | Fashion icon
-scale | family | Tipping culture | Out of control | Totally fair
-scale | family | Working from home | Lonely | Never going back
-scale | family | Astrology | Nonsense | Totally real
-scale | family | AI-written birthday cards | Soulless | Efficient
-scale | adult | Dating apps | Hellscape | Great invention
-scale | adult | Tequila | Never again | Life of the party
-scale | adult | Splitting the bill on a first date | Unromantic | Fair
-scale | adult | Being friends with your ex | Impossible | Totally fine
-scale | adult | Day drinking | Bad idea | Best idea
+# Hot Takes (original): "who's most likely to…" questions. maturity | text
+family | Who is most likely to survive a zombie apocalypse?
+family | Who is most likely to become famous?
+family | Who would win a hot dog eating contest?
+family | Who is most likely to get lost in their own neighborhood?
+family | Who would be the worst roommate?
+family | Who is most likely to cry at a commercial?
+family | Who is most likely to adopt ten cats?
+family | Who would last the longest without their phone?
+family | Who is most likely to start a cult by accident?
+family | Who gives the best advice?
+family | Who is secretly the most competitive?
+family | Who would be the first to die in a horror movie?
+family | Who is most likely to win the lottery and lose the ticket?
+family | Who is most likely to be late to their own wedding?
+family | Who would make the best president?
+family | Who is most likely to talk their way out of a speeding ticket?
+family | Who has the worst taste in music?
+family | Who is most likely to go viral for something embarrassing?
+family | Who would be the best at a heist?
+family | Who is most likely to fall asleep at a party?
+family | Who would survive longest on a desert island?
+family | Who is most likely to become a reality TV star?
+family | Who is the worst driver?
+family | Who is most likely to laugh at the wrong moment?
+family | Who would be the worst at keeping a secret?
+family | Who is most likely to still be awake at 4 a.m.?
+family | Who would you call to help hide a body (hypothetically)?
+family | Who is most likely to own a boat they can't sail?
+family | Who is most likely to argue with a referee?
+family | Who would be the best stand-up comedian?
+family | Who is most likely to forget everyone's birthday?
+family | Who is most likely to become a millionaire?
+family | Who takes the longest to reply to a text?
+family | Who is most likely to try a weird food first?
+family | Who would be the scariest boss?
+family | Who is most likely to move abroad on a whim?
+family | Who is the most dramatic?
+family | Who would win in a fight against a goose?
+family | Who is most likely to get kicked out of a museum?
+family | Who has the most chaotic phone screen?
+family | Who is most likely to talk to a stranger's dog before the stranger?
+family | Who is most likely to laugh at their own joke before finishing it?
+family | Who is most likely to buy a kayak and use it once?
+family | Who is most likely to pack five minutes before leaving for the airport?
+family | Who is most likely to befriend the entire airplane?
+family | Who is most likely to eat the last slice without asking?
+family | Who is most likely to google the ending in the middle of a movie?
+family | Who is most likely to wave back at someone who wasn't waving at them?
+family | Who is most likely to send a text to the person it's about?
+family | Who is most likely to clap when the plane lands?
+family | Who is most likely to turn a quick errand into a three-hour adventure?
+family | Who is most likely to survive on snacks for a week?
+family | Who is most likely to break something and quietly walk away?
+family | Who is most likely to say "you too" when the waiter says "enjoy your meal"?
+family | Who is most likely to pretend they've seen the movie?
+family | Who is most likely to accidentally join someone else's wedding photo?
+family | Who is most likely to get into a feud with a squirrel?
+family | Who is most likely to win a dance-off they didn't agree to?
+family | Who is most likely to name their child after a snack?
+family | Who is most likely to lose their phone while holding it?
+family | Who is most likely to have 40,000 unread emails?
+family | Who is most likely to become the mayor of a very small town?
+family | Who is most likely to bring a spreadsheet on vacation?
+family | Who is most likely to cry during an animated movie?
+family | Who is most likely to get stuck in a children's playground slide?
+family | Who is most likely to say they're on the way while still in the shower?
+family | Who is most likely to start a business selling something nobody needs?
+family | Who is most likely to give a houseplant a full name?
+family | Who is most likely to be recognized at the drive-through?
+family | Who is most likely to set off the smoke alarm making toast?
+family | Who is most likely to read the instructions after building it wrong?
+family | Who is most likely to challenge a kid to a race and refuse to let them win?
+family | Who is most likely to go to the store for milk and come home without milk?
+family | Who is most likely to be a secret agent?
+family | Who is most likely to write a five-paragraph restaurant review?
+family | Who is most likely to believe an obvious prank?
+family | Who is most likely to sing the wrong lyrics with total confidence?
+family | Who is most likely to get invited on stage by a magician?
+family | Who is most likely to trip over nothing and blame the floor?
+family | Who is most likely to flip the board when they're losing?
+adult | Who is most likely to drunk-text their ex?
+adult | Who is most likely to get married in Vegas?
+adult | Who has the wildest browser history?
+adult | Who is most likely to get banned from a bar?
+adult | Who is most likely to have a secret OnlyFans?
+adult | Who is most likely to sleep through their own hangover brunch?
+adult | Who would be the worst wingman?
+adult | Who is most likely to hook up with a coworker?
+adult | Who is most likely to lie about their age on a dating app?
+adult | Who is most likely to end up in jail for something stupid?
+adult | Who is most likely to make friends in the bathroom line at a club?
+adult | Who is most likely to order shots nobody asked for?
+adult | Who is most likely to wake up with a tattoo they don't remember?
+adult | Who is most likely to like a crush's photo from four years ago?
+adult | Who is most likely to get back together with the ex we all hate?
+adult | Who is most likely to call in sick after a Tuesday night out?
+adult | Who is most likely to lose their shoes on a night out?
+adult | Who is most likely to fall in love on a three-day trip?
+adult | Who is most likely to flirt their way into a free drink?
+adult | Who is most likely to ghost someone and then run into them?

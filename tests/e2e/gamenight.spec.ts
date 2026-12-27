@@ -336,22 +336,12 @@ test('Odd One Out: clues, catching the odd one, their last guess', async ({ cont
   await skipToResults(tv);
 });
 
-test('Hot Takes: pick a player, rate a take', async ({ context }) => {
+test('Hot Takes: pick who’s most likely to', async ({ context }) => {
   const { tv, phones } = await openRoom(context, ['Ann', 'Bo', 'Cy']);
-  await startGame(tv, 'hottakes', { mix: 'who', questions: '6' });
+  await startGame(tv, 'hottakes', { questions: '6' });
   for (const phone of phones) await phone.getByTestId('hot-pick-Bo').click();
   await expect(tv.getByTestId('hot-top')).toContainText('Bo');
   for (const phone of phones) await expect(phone.getByTestId('hot-gained')).toContainText('+500');
-  await skipToResults(tv);
-
-  await tv.getByTestId('to-lobby').click();
-  await startGame(tv, 'hottakes', { mix: 'scale', questions: '6' });
-  for (const [i, phone] of phones.entries()) {
-    await phone.getByTestId('hot-own').fill(String(i * 3)); // 0, 3, 6: average 3
-    await phone.getByTestId('hot-guess').fill('3');
-    await phone.getByTestId('hot-rate').click();
-  }
-  await expect(tv.getByText('avg 3.0')).toBeVisible();
   await skipToResults(tv);
 });
 

@@ -11,7 +11,7 @@ the room code or QR code. No app and no accounts. Players stay in the room betwe
 | **Bluff It**         | Write a believable fake answer to strange trivia, then find the real answer among everyone's lies.                                                                                                                 | 2–10    |
 | **Sketch It**        | Draw a secret absurd prompt on your phone, write fake titles for each other's drawings, then spot the real one.                                                                                                    | 3–10    |
 | **Odd One Out**      | Everyone gets the same secret word except one player. Give a clue, vote out the faker; if caught, they can still steal points by guessing the word.                                                                | 3–10    |
-| **Hot Takes**        | "Who's most likely to…?" (score for picking who the group picks) and 0–10 opinion questions (rate it, guess the group average).                                                                                    | 3–10    |
+| **Hot Takes**        | "Who's most likely to…?" Pick a player; score for picking who the group picks.                                                                                                                                     | 3–10    |
 | **Telephone Doodle** | Write a phrase; the next phone draws it, the next guesses the drawing, and so on. The TV plays every chain back, step by step. No scores, just laughs; when time runs out, whatever is on your phone is passed on. | 3–10    |
 
 **Classic Esrever**, the original two-player Reverse on one phone or two, is still there:

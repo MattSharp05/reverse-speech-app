@@ -1899,14 +1899,6 @@ body.gn textarea:focus {
 
 /* ---------- Hot Takes ---------- */
 
-.gn-scale-labels {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-weight: 650;
-  font-size: 1.1em;
-}
-
 .gn-bars {
   display: flex;
   flex-direction: column;
@@ -1941,96 +1933,9 @@ body.gn textarea:focus {
   color: #101218;
 }
 
-.gn-scale {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(11, 1fr);
-  gap: 0.4em;
-  align-items: end;
-  min-height: 9em;
-  padding-bottom: 0.2em;
-}
-
-.gn-scale-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4em;
-}
-
-.gn-scale-stack {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 0.25em;
-  position: relative;
-  z-index: 1;
-}
-
-.gn-scale-n {
-  width: 100%;
-  text-align: center;
-  font-weight: 800;
-  background: var(--surface-2);
-  border-radius: 8px;
-  padding: 0.3em 0;
-}
-
-.gn-scale-avg {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc((var(--avg) + 0.5) / 11 * 100%);
-  border-left: 3px dashed var(--a);
-  opacity: 0.8;
-}
-
-.gn-scale-avg span {
-  position: absolute;
-  top: -0.2em;
-  left: 0.4em;
-  font-weight: 800;
-  color: var(--a);
-  white-space: nowrap;
-}
-
-.gn-guesses {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6em 1.4em;
-  font-size: 1.1em;
-}
-
-.gn-guesses li {
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-}
-
 .gn-choices.grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-}
-
-.gn-slider-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-weight: 650;
-}
-
-.gn-slider-value {
-  color: var(--a, var(--accent));
-  font-size: 1.3em;
-  margin-left: 6px;
-}
-
-.gn-slider {
-  width: 100%;
-  height: 44px;
-  accent-color: var(--a, var(--accent));
 }
 
 /* ---------- Telephone Doodle ---------- */
@@ -2184,14 +2089,6 @@ body.gn textarea:focus {
 
 .gn-mini .gn-bar-row .gn-votes {
   grid-column: 1 / -1;
-}
-
-.gn-mini .gn-scale {
-  gap: 2px;
-}
-
-.gn-mini .gn-scale-n {
-  font-size: 0.9em;
 }
 
 .gn-mini .gn-chain .gn-entry,

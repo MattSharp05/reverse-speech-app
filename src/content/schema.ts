@@ -47,12 +47,9 @@ export interface OddPair extends Base {
   decoy: string;
 }
 
-/** A Hot Takes question: vote for a player ("who"), or rate on a 0–10 scale. */
+/** A Hot Takes question ("Who's most likely to…"): everyone picks a player. */
 export interface HotTake extends Base {
-  kind: 'who' | 'scale';
   text: string;
-  low?: string;
-  high?: string;
 }
 
 export interface Pack {

@@ -44,9 +44,7 @@ export function library(): ContentLibrary {
     })),
     hottakes: Array.from({ length: 16 }, (_, i) => ({
       id: `h${i}`,
-      kind: i % 2 ? 'scale' : 'who',
       text: `Question ${i}`,
-      ...(i % 2 ? { low: 'No', high: 'Yes' } : {}),
       category: 'test',
       maturity: 'family',
       source: 'test',

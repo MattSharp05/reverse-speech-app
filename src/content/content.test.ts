@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import bluffPacks from './packs/bluff.json';
+import partyPacks from './packs/party.json';
 import quipPacks from './packs/quip.json';
 import sketchPacks from './packs/sketch.json';
 import { buildLibrary, parseCsvPack, parsePack, rememberUsed } from './library';
 import type { Pack } from './schema';
 
-const packs = [...quipPacks, ...bluffPacks, ...sketchPacks] as unknown as Pack[];
+const packs = [...quipPacks, ...bluffPacks, ...sketchPacks, ...partyPacks] as unknown as Pack[];
 
 describe('content packs', () => {
   const library = buildLibrary(packs);
@@ -15,6 +16,12 @@ describe('content packs', () => {
     expect(library.bluff.length).toBeGreaterThanOrEqual(100);
     expect(library.sketch.length).toBeGreaterThanOrEqual(150);
     expect(library.quip.filter((q) => q.maturity === 'family').length).toBeGreaterThanOrEqual(300);
+  });
+
+  it('Hot Takes only asks about people, with enough for several family-friendly games', () => {
+    expect(library.hottakes.filter((q) => q.maturity === 'family').length).toBeGreaterThanOrEqual(80);
+    for (const q of library.hottakes) expect(q.text).toMatch(/^Who .+\?$/);
+    expect(new Set(library.hottakes.map((q) => q.id)).size).toBe(library.hottakes.length);
   });
 
   it('has unique ids, a source and sensible text', () => {

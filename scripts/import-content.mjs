@@ -388,16 +388,8 @@ const party = {
     return { id: id('o', `${word}/${decoy}`), category, maturity, word, decoy, source: 'original' };
   }),
   hottakes: lines('hottakes.txt').map((line) => {
-    const [kind, maturity, text, low, high] = line.split('|').map((s) => s.trim());
-    return {
-      id: id('h', text),
-      kind,
-      text,
-      ...(kind === 'scale' ? { low, high } : {}),
-      category: kind === 'who' ? 'who' : 'opinions',
-      maturity,
-      source: 'original',
-    };
+    const [maturity, text] = line.split('|').map((s) => s.trim());
+    return { id: id('h', text), text, category: 'who', maturity, source: 'original' };
   }),
 };
 

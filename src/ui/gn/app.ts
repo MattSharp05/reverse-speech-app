@@ -1389,11 +1389,19 @@ function art(id: GameId): HTMLElement {
       );
     case 'hottakes':
       return svg(
-        '<rect x="20" y="78" width="160" height="12" rx="6" fill="#283040"/>' +
-          '<rect x="20" y="78" width="110" height="12" rx="6" fill="var(--a)"/>' +
-          '<circle cx="130" cy="84" r="14" fill="var(--a2)"/>' +
-          '<path d="M100 18 C 120 38, 92 46, 104 66 C 84 58, 76 40, 100 18z" fill="var(--a2)"/>' +
-          '<path d="M100 36 C 108 48, 96 52, 102 62 C 92 58, 90 48, 100 36z" fill="var(--a)"/>',
+        [
+          [58, 1],
+          [100, 2],
+          [142, 1],
+        ]
+          .map(([x, n]) => {
+            const fill = n === 2 ? 'var(--a2)' : 'var(--a)';
+            const top = n === 2 ? 34 : 50;
+            return `<circle cx="${x}" cy="${top}" r="13" fill="${fill}"/><path d="M${x! - 20} 96 v-12 a20 20 0 0 1 40 0 v12z" fill="${fill}" transform="translate(0 ${top - 50})"/>`;
+          })
+          .join('') +
+          '<rect x="24" y="94" width="152" height="10" rx="5" fill="#283040"/>' +
+          '<path d="M86 14 l6 6 8 -12 8 12 6 -6 -3 12 h-22z" fill="var(--a)"/>',
       );
     case 'doodle':
       return svg(

@@ -72,7 +72,7 @@ export const GAMES: Record<GameId, GameInfo> = {
     id: 'hottakes',
     title: 'Hot Takes',
     tagline: 'How well do you know them?',
-    blurb: 'Who’s most likely to…? Rate it 0–10 and guess the group. Points for reading the room.',
+    blurb: 'Who’s most likely to…? Pick a friend, and score by picking who the group picks.',
     players: '3–10 players',
     minutes: '10 min',
   },
