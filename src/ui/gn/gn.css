@@ -1,37 +1,25 @@
-/* Game Night: dark theme. The TV scales everything with the screen width (em units). */
+/* Game Night: layout and components. The TV scales everything with the screen width (em units).
+   The show's look on top (worlds, rays, characters) is in show.css. */
 
 body.gn {
-  --bg: #0d0f14;
-  --surface: #161a22;
-  --surface-2: #1e2430;
-  --surface-3: #283040;
-  --ink: #f3f4f7;
-  --muted: #9aa3b2;
-  --line: #2a3140;
-  --good: #3ddc97;
-  --bad: #ff6b6b;
-  --accent: #8b9dff;
-  --reverse: #9b7bff;
-  --reverse-2: #ff8a3d;
-  --quip: #ffc23d;
-  --quip-2: #ff5c8a;
-  --bluff: #2bd9b9;
-  --bluff-2: #6aa8ff;
-  --sketch: #ff6b9a;
-  --sketch-2: #ffc23d;
-  --oddone: #ff8a3d;
-  --oddone-2: #9b7bff;
-  --hottakes: #ff5c5c;
-  --hottakes-2: #ffc23d;
-  --doodle: #4dabf7;
-  --doodle-2: #ff6b9a;
+  --bg: #fff6dc;
+  --surface: #fff;
+  --surface-2: #fff8e6;
+  --surface-3: #ffe9ad;
+  --ink: #2a1a4a;
+  --muted: #5d4f7c;
+  --line: #2a1a4a;
+  --good: #2fd18b;
+  --bad: #ff4f5e;
+  --accent: #ff5c7a;
+  --pop: #ffd84a;
+  --show: 'Lilita One', 'Arial Black', sans-serif;
   --r: 18px;
   background: var(--bg);
   color: var(--ink);
-  color-scheme: dark;
+  color-scheme: light;
   font-family:
-    'Bricolage Grotesque',
-    'Inter',
+    Nunito,
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -52,35 +40,6 @@ body.gn #app {
 
 .gn-root {
   min-height: 100dvh;
-}
-
-.game-reverse {
-  --a: var(--reverse);
-  --a2: var(--reverse-2);
-}
-.game-quip {
-  --a: var(--quip);
-  --a2: var(--quip-2);
-}
-.game-bluff {
-  --a: var(--bluff);
-  --a2: var(--bluff-2);
-}
-.game-sketch {
-  --a: var(--sketch);
-  --a2: var(--sketch-2);
-}
-.game-oddone {
-  --a: var(--oddone);
-  --a2: var(--oddone-2);
-}
-.game-hottakes {
-  --a: var(--hottakes);
-  --a2: var(--hottakes-2);
-}
-.game-doodle {
-  --a: var(--doodle);
-  --a2: var(--doodle-2);
 }
 
 .gn h1,
@@ -137,7 +96,7 @@ body.gn #app {
 .gn-btn.primary {
   background: var(--a, var(--accent));
   border-color: transparent;
-  color: #101218;
+  color: var(--ink);
 }
 
 .gn-btn.primary:hover:not(:disabled) {
@@ -260,16 +219,16 @@ body.gn #app {
 }
 
 .gn-logo-mark i:nth-child(1) {
-  background: var(--reverse);
+  background: #ff5c7a;
 }
 .gn-logo-mark i:nth-child(2) {
-  background: var(--quip);
+  background: #ffd43b;
 }
 .gn-logo-mark i:nth-child(3) {
-  background: var(--bluff);
+  background: #4db4ff;
 }
 .gn-logo-mark i:nth-child(4) {
-  background: var(--sketch);
+  background: #4fd07f;
 }
 
 /* ---------- Home ---------- */
@@ -408,7 +367,7 @@ body.gn #app {
 }
 
 .gn-card-tag {
-  color: var(--a);
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -440,7 +399,7 @@ body.gn #app {
 .gn-card-cta {
   margin-top: 0.6em;
   font-weight: 700;
-  color: var(--a);
+  color: var(--ink);
 }
 
 /* ---------- Avatars and names ---------- */
@@ -452,7 +411,7 @@ body.gn #app {
   flex: none;
   border-radius: 50%;
   background: var(--pc);
-  color: #101218;
+  color: var(--ink);
   display: inline-grid;
   place-items: center;
   font-weight: 800;
@@ -478,7 +437,7 @@ body.gn #app {
 }
 
 .gn-name {
-  color: var(--pc);
+  color: var(--ink);
   font-weight: 750;
 }
 
@@ -509,7 +468,7 @@ body.gn #app {
 
 .gn-bar-game {
   font-weight: 800;
-  color: var(--a);
+  color: var(--ink);
   padding: 0.2em 0.7em;
   border-radius: 99px;
   background: color-mix(in srgb, var(--a) 14%, transparent);
@@ -629,7 +588,7 @@ body.gn #app {
 
 .gn-trophy {
   font-size: 0.85em;
-  color: var(--quip);
+  color: var(--ink);
 }
 
 .gn-kick {
@@ -743,7 +702,7 @@ body.gn #app {
   font-size: 5em;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--a, var(--ink));
+  color: var(--ink);
 }
 
 .gn-tv-head {
@@ -767,12 +726,6 @@ body.gn #app {
   border-bottom: 0.12em solid var(--a);
   margin: 0 0.15em;
   transform: translateY(-0.12em);
-}
-
-.gn-big-icon {
-  font-size: 7em;
-  text-align: center;
-  animation: gn-float 3s ease-in-out infinite;
 }
 
 .gn-steps {
@@ -889,7 +842,7 @@ body.gn #app {
   top: -0.6em;
   left: 1em;
   background: var(--a);
-  color: #101218;
+  color: var(--ink);
   font-weight: 800;
   border-radius: 10px;
   padding: 0.1em 0.55em;
@@ -934,7 +887,7 @@ body.gn #app {
   font-size: 0.7em;
   font-weight: 800;
   background: var(--good);
-  color: #08140f;
+  color: var(--ink);
   padding: 0.15em 0.55em;
   border-radius: 99px;
   animation: gn-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6) 0.6s both;
@@ -943,7 +896,7 @@ body.gn #app {
 .gn-banner {
   align-self: center;
   background: var(--a);
-  color: #101218;
+  color: var(--ink);
   font-weight: 800;
   font-size: 1.6em;
   padding: 0.4em 1.2em;
@@ -1271,10 +1224,10 @@ body.gn #app {
   background: var(--a2);
 }
 .gn-confetti i:nth-child(4n) {
-  background: var(--bluff);
+  background: #ff5c7a;
 }
 .gn-confetti i:nth-child(5n) {
-  background: var(--reverse);
+  background: #8093ff;
 }
 
 .gn-paused {
@@ -1361,7 +1314,7 @@ body.gn #app {
 
 .gn-offline {
   background: var(--bad);
-  color: #160707;
+  color: var(--ink);
   font-weight: 700;
   text-align: center;
   padding: 8px;
@@ -1425,8 +1378,8 @@ body.gn #app {
 }
 
 .gn-alert {
-  background: color-mix(in srgb, var(--quip) 18%, var(--surface));
-  border: 1px solid var(--quip);
+  background: color-mix(in srgb, var(--pop) 18%, var(--surface));
+  border: 1px solid var(--pop);
   border-radius: 14px;
   padding: 12px 14px;
   font-weight: 650;
@@ -1514,7 +1467,7 @@ body.gn #app {
   animation: gn-enter 0.35s ease both;
 }
 
-.gn-note-emoji {
+.gn-note-art {
   font-size: 4em;
   animation: gn-float 3s ease-in-out infinite;
 }
@@ -1658,7 +1611,7 @@ body.gn #app {
   height: 28px;
   border-radius: 50%;
   background: var(--a, var(--accent));
-  color: #101218;
+  color: var(--ink);
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -1808,7 +1761,7 @@ body.gn #app {
 }
 
 html:has(body.gn) {
-  background: #0d0f14;
+  background: #fff6dc;
 }
 
 .gn-bot {
@@ -1820,10 +1773,10 @@ html:has(body.gn) {
   padding: 0.15em 0.6em;
 }
 
-/* Focused fields stay dark (white text on a white box was unreadable). */
+/* Beats the classic mode's field colours. */
 body.gn input:focus,
 body.gn textarea:focus {
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -1848,8 +1801,7 @@ body.gn textarea:focus {
 }
 
 .still .gn-clue,
-.still .gn-entry,
-.still .gn-bar-row {
+.still .gn-entry {
   animation: none;
 }
 
@@ -1864,7 +1816,7 @@ body.gn textarea:focus {
 }
 
 .gn-option-tag.odd {
-  color: var(--a);
+  color: var(--ink);
 }
 
 .gn-accent {
@@ -1894,44 +1846,10 @@ body.gn textarea:focus {
 
 .gn-secret.odd b {
   font-size: 1.3em;
-  color: var(--a);
+  color: var(--ink);
 }
 
 /* ---------- Hot Takes ---------- */
-
-.gn-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7em;
-}
-
-.gn-bar-row {
-  display: grid;
-  grid-template-columns: 12em 1fr auto;
-  align-items: center;
-  gap: 1em;
-  animation: gn-slide 0.45s ease both;
-  animation-delay: calc(var(--i) * 0.1s);
-}
-
-.gn-bar-fill {
-  height: 2.2em;
-  width: calc(var(--n) / var(--total) * 100%);
-  min-width: 2.2em;
-  border-radius: 10px;
-  background: var(--surface-3);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 0.7em;
-  font-weight: 800;
-  box-sizing: border-box;
-}
-
-.gn-bar-row.top .gn-bar-fill {
-  background: var(--a);
-  color: #101218;
-}
 
 .gn-choices.grid {
   display: grid;
@@ -2044,10 +1962,6 @@ body.gn textarea:focus {
   font-size: 2.6em;
 }
 
-.gn-mini .gn-big-icon {
-  font-size: 3.2em;
-}
-
 .gn-mini .gn-lead {
   font-size: 1.1em;
 }
@@ -2081,14 +1995,6 @@ body.gn textarea:focus {
 
 .gn-mini .gn-clue-text {
   font-size: 1.25em;
-}
-
-.gn-mini .gn-bar-row {
-  grid-template-columns: 7em 1fr;
-}
-
-.gn-mini .gn-bar-row .gn-votes {
-  grid-column: 1 / -1;
 }
 
 .gn-mini .gn-chain .gn-entry,
@@ -2129,7 +2035,7 @@ body.gn textarea:focus {
   justify-content: flex-start;
 }
 
-.gn-note.compact .gn-note-emoji {
+.gn-note.compact .gn-note-art {
   font-size: 1.8em;
   animation: none;
 }

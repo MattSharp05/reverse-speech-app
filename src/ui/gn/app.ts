@@ -20,20 +20,24 @@ import type { GameId } from '../../platform/module';
 import { MAX_PLAYERS, settingsFor } from '../../platform/room';
 import { h, toast } from '../dom';
 import { refreshClipButtons, setClipOwner } from '../widgets';
+import { gameIconSvg, guestSvg } from './cast';
 import {
   avatar,
   clearAutoSubmits,
   colorOf,
   draftInput,
   drafts,
+  drawn,
+  dubs,
   GAMES,
   nameTag,
+  PLAYER_COLORS,
   playerMap,
   startTicker,
   swap,
 } from './core';
 import { bluffUi } from './games/bluff';
-import { phoneNote } from './games/common';
+import { phoneNote, setMe } from './games/common';
 import { quipUi } from './games/quip';
 import { reverseUi } from './games/reverse';
 import { sketchUi } from './games/sketch';
@@ -124,6 +128,7 @@ export class GameNight {
   private readonly root: HTMLElement;
   private lastKey = '';
   private lastScene = '';
+  private lastWorld = '';
   private lastPlayers = 0;
   private lastPhase = '';
   /** The current phase's deadline, when players are racing it. */
@@ -135,12 +140,16 @@ export class GameNight {
     this.root = h('main', { class: 'gn-root' });
     root.append(this.root);
     onClip(() => refreshClipButtons());
-    music.onChange(() => this.render(true));
-    document.addEventListener('pointerdown', () => {
-      unlockSound();
-      music.resume();
-      void unlock().catch(() => undefined);
-    });
+    music.onChange(() => this.host && this.render(true)); // never redraw a form being typed in
+    // iPhones only allow sound from the end of a touch, so `pointerdown` alone isn't enough.
+    for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+      document.addEventListener(type, () => {
+        unlockSound();
+        // Before a room opens, so the host's very first tap is what allows the music.
+        music.resume(Boolean(this.host) || this.view.name === 'home' || this.view.name === 'join');
+        void unlock().catch(() => undefined);
+      });
+    document.addEventListener('visibilitychange', () => !document.hidden && music.resume());
     (window as unknown as { __gn: unknown }).__gn = this;
     const params = new URLSearchParams(location.search);
     const tv = cleanGnCode(params.get('tv') ?? '');
@@ -308,7 +317,7 @@ export class GameNight {
         c.hasPending(),
         // Phones only: the stage shows others' progress, and the host phone has the controls.
         room?.phonesOnly ? room : null,
-        this.host ? [this.host.room.settings, this.host.room.selected] : null,
+        this.host ? [this.host.room.settings, this.host.room.selected, music.blocked, isMuted()] : null,
       ]);
     }
     return JSON.stringify(this.view);
@@ -323,11 +332,29 @@ export class GameNight {
     const scene = this.scene();
     const mode = this.view.name === 'tv' ? 'tv' : 'phone';
     // A new screen animates in; a re-render of the same one stays still.
-    this.root.className = `gn-root gn-${mode}${scene === this.lastScene ? ' still' : ''}`;
+    const world = this.world();
+    this.root.className = `gn-root gn-${mode} world-${world}${scene === this.lastScene ? ' still' : ''}`;
+    if (this.lastWorld && world !== this.lastWorld) this.wipe();
+    this.lastWorld = world;
     if (scene !== this.lastScene) stopPlayback();
     this.lastScene = scene;
     clearAutoSubmits(); // the new screen registers its own
     swap(this.root, this.screen());
+  }
+
+  /** Whose colours the screen wears: a game's, or the lobby's. */
+  private world(): string {
+    if (this.view.name !== 'tv' && this.view.name !== 'phone') return 'lobby';
+    return (this.host?.publicRoom() ?? this.client?.room)?.game?.id ?? 'lobby';
+  }
+
+  /** A circle opens onto the new world. Only for show: it never blocks a tap. */
+  private wipe(): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelector('.gn-wipe')?.remove();
+    const el = h('div', { class: 'gn-wipe', 'aria-hidden': 'true' });
+    el.addEventListener('animationend', () => el.remove());
+    document.body.append(el);
   }
 
   /** What counts as a new screen (it animates in); re-renders of the same one stay put. */
@@ -418,7 +445,7 @@ export class GameNight {
         'data-testid': 'host',
         onclick: () => void this.hostRoom(),
       },
-      '📺 Host on this screen',
+      'Host on this screen',
     );
     const joinBtn = h(
       'button',
@@ -428,7 +455,7 @@ export class GameNight {
         'data-testid': 'join-start',
         onclick: () => this.go({ name: 'join', code: '' }),
       },
-      '📱 Join on my phone',
+      'Join on my phone',
     );
     const phonesBtn = h(
       'button',
@@ -438,7 +465,7 @@ export class GameNight {
         'data-testid': 'phones-only',
         onclick: () => this.go({ name: 'join', code: '', phonesOnly: true }),
       },
-      '🤳 Phones only (no TV)',
+      'Phones only (no TV)',
     );
     return h(
       'div',
@@ -446,6 +473,16 @@ export class GameNight {
       h(
         'section',
         { class: 'gn-hero' },
+        h(
+          'div',
+          { class: 'gn-hero-art', 'aria-hidden': 'true' },
+          dubs('happy'),
+          h(
+            'div',
+            { class: 'gn-guests' },
+            PLAYER_COLORS.map((c, i) => drawn('gn-avatar lg', guestSvg(i, c))),
+          ),
+        ),
         this.logo(),
         h('h1', { class: 'gn-hero-title' }, 'One screen. Everyone’s phones. Seven party games.'),
         h(
@@ -502,7 +539,7 @@ export class GameNight {
         role: options.onClick ? 'button' : undefined,
         tabIndex: options.onClick ? 0 : undefined,
       },
-      h('div', { class: 'gn-card-art', 'aria-hidden': 'true' }, art(id)),
+      h('div', { class: 'gn-card-art', 'aria-hidden': 'true' }, drawn('gn-art', gameIconSvg(id))),
       h(
         'div',
         { class: 'gn-card-body' },
@@ -608,6 +645,21 @@ export class GameNight {
     return url.toString();
   }
 
+  /** The browser is holding the sound until someone taps: say so, big. */
+  private soundPrompt(): HTMLElement | null {
+    if (!this.host || !music.blocked || isMuted()) return null;
+    return h(
+      'button',
+      {
+        class: 'gn-btn big gn-sound-prompt',
+        type: 'button',
+        'data-testid': 'start-music',
+        onclick: () => music.resume(true),
+      },
+      'Turn the sound on',
+    );
+  }
+
   private tvBar(room: PublicRoom): HTMLElement {
     const host = this.host!;
     const game = room.game;
@@ -633,25 +685,7 @@ export class GameNight {
       'data-testid': 'music-volume',
     });
     volume.addEventListener('input', () => music.setVolume(Number(volume.value) / 100));
-    const sound = h(
-      'div',
-      { class: 'gn-sound' },
-      music.blocked && !isMuted()
-        ? h(
-            'button',
-            {
-              class: 'gn-btn small',
-              type: 'button',
-              'data-testid': 'start-music',
-              onclick: () => music.resume(),
-            },
-            '🎵 Start music',
-          )
-        : null,
-      h('span', { 'aria-hidden': 'true' }, '🎵'),
-      volume,
-      muteBtn,
-    );
+    const sound = h('div', { class: 'gn-sound' }, volume, muteBtn);
     const controls = game
       ? game.over
         ? []
@@ -734,7 +768,9 @@ export class GameNight {
         'div',
         { class: `gn-game game-${game.id}` },
         UIS[game.id].tv({ room, view: game.view, players: playerMap(room), paused: game.paused }),
-        game.paused ? h('div', { class: 'gn-paused', 'data-testid': 'paused' }, h('h1', {}, 'Paused')) : null,
+        game.paused
+          ? h('div', { class: 'gn-paused', 'data-testid': 'paused' }, dubs('idle'), h('h1', {}, 'Paused'))
+          : null,
       );
     }
     return h(
@@ -742,6 +778,7 @@ export class GameNight {
       { class: 'gn-tv-frame' },
       this.tvBar(room),
       body,
+      this.soundPrompt(),
       this.packsOpen && !game ? this.packsPanel() : null,
     );
   }
@@ -808,13 +845,18 @@ export class GameNight {
             'data-testid': 'add-bot',
             onclick: () => host.addBot(),
           },
-          '🤖 Add a bot',
+          'Add a bot',
         ),
       ),
       h(
         'section',
         { class: 'gn-pick' },
-        h('h1', { class: 'gn-section-title' }, 'Pick a game'),
+        h(
+          'div',
+          { class: 'gn-pick-head' },
+          dubs(enough ? 'happy' : 'thinking'),
+          h('h1', { class: 'gn-section-title' }, 'Pick a game'),
+        ),
         h(
           'div',
           { class: 'gn-cards compact' },
@@ -913,6 +955,7 @@ export class GameNight {
         { class: 'gn-confetti', 'aria-hidden': 'true' },
         Array.from({ length: 24 }, (_, i) => h('i', { style: `--i:${i}` })),
       ),
+      h('div', { class: 'gn-winners' }, dubs('happy'), scored ? winners.map((w) => avatar(w, 'lg')) : null),
       h('p', { class: 'gn-kicker' }, `${GAMES[result.game].title}${scored ? ' · final results' : ''}`),
       h('h1', { class: 'gn-huge', 'data-testid': 'winner' }, title),
       winners.length > 1 ? h('p', { class: 'gn-lead' }, winners.map((w) => w!.name).join(' & ')) : null,
@@ -1046,6 +1089,7 @@ export class GameNight {
     const c = this.client!;
     const room = c.room;
     const me = room?.players.find((p) => p.id === c.id);
+    setMe(me);
     const banner = c.connected()
       ? null
       : h(
@@ -1055,12 +1099,12 @@ export class GameNight {
         );
     let body: HTMLElement;
     if (c.status === 'kicked') {
-      body = phoneNote('🚪', 'You were removed from this room', null, 'kicked');
+      body = phoneNote('shocked', 'You were removed from this room', null, 'kicked');
     } else if (c.status === 'full') {
-      body = phoneNote('🙈', 'This room is full', 'Ten players is the limit.');
+      body = phoneNote('shocked', 'This room is full', 'Ten players is the limit.');
     } else if (!room || !me) {
       body = phoneNote(
-        '📡',
+        'thinking',
         `Joining room ${c.code}…`,
         room ? 'Almost there.' : 'Looking for the TV. Is the room code right?',
         'joining',
@@ -1074,7 +1118,7 @@ export class GameNight {
       const won = room.result?.winners.includes(me.id);
       if (won) buzz(200);
       body = phoneNote(
-        won ? '🏆' : '🎉',
+        'me',
         GAMES[room.game.id].scored === false
           ? 'That’s a wrap!'
           : won
@@ -1092,7 +1136,7 @@ export class GameNight {
     } else if (!room.game.players.includes(me.id)) {
       body = room.phonesOnly
         ? this.stage(room)
-        : phoneNote('⏭️', 'Game in progress', 'You’ll be in the next one. Watch the TV!', 'spectating');
+        : phoneNote('idle', 'Game in progress', 'You’ll be in the next one. Watch the TV!', 'spectating');
     } else {
       const ui = UIS[room.game.id];
       const controller = ui.phone({
@@ -1124,6 +1168,7 @@ export class GameNight {
       ),
       this.host && room?.game && !room.game.over ? this.hostStrip(room) : null,
       h('div', { class: 'gn-phone-body' }, body),
+      this.soundPrompt(),
     );
   }
 
@@ -1233,11 +1278,7 @@ export class GameNight {
           {},
           h('p', { class: 'gn-kicker' }, 'Room code'),
           h('div', { class: 'gn-code small', 'data-testid': 'room-code' }, room.code),
-          h(
-            'button',
-            { class: 'gn-btn small', type: 'button', onclick: () => void share() },
-            '🔗 Share link',
-          ),
+          h('button', { class: 'gn-btn small', type: 'button', onclick: () => void share() }, 'Share link'),
         ),
       ),
       h(
@@ -1277,7 +1318,7 @@ export class GameNight {
           'data-testid': 'add-bot',
           onclick: () => host.addBot(),
         },
-        '🤖 Add a bot',
+        'Add a bot',
       ),
       h('h2', {}, 'Pick a game'),
       h(
@@ -1292,6 +1333,7 @@ export class GameNight {
               'data-testid': `card-${id}`,
               onclick: () => host.dispatch({ type: 'select', game: id }),
             },
+            drawn('gn-art', gameIconSvg(id)),
             h('b', {}, GAMES[id].title),
             h('small', {}, GAMES[id].tagline),
           ),
@@ -1357,78 +1399,4 @@ function keepAwake(): void {
   request();
   // The lock drops when the page is hidden; take it again on return.
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && request());
-}
-
-/** Each game's card illustration: simple shapes in its colours. */
-function art(id: GameId): HTMLElement {
-  const svg = (inner: string) => {
-    const el = h('div', { class: 'gn-art' });
-    el.innerHTML = `<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
-    return el;
-  };
-  switch (id) {
-    case 'reverse':
-      return svg(
-        '<rect x="22" y="28" width="86" height="50" rx="25" fill="var(--a)"/><path d="M48 78 l-6 16 18-16z" fill="var(--a)"/>' +
-          '<rect x="92" y="42" width="86" height="50" rx="25" fill="var(--a2)"/><path d="M152 92 l6 16 -18-16z" fill="var(--a2)"/>' +
-          '<path d="M44 53 h40 m-10 -8 l10 8 -10 8" stroke="#0d0f14" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-          '<path d="M156 67 h-40 m10 -8 l-10 8 10 8" stroke="#0d0f14" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
-      );
-    case 'quip':
-      return svg(
-        '<rect x="14" y="22" width="78" height="60" rx="16" fill="var(--a)" transform="rotate(-6 53 52)"/>' +
-          '<rect x="108" y="30" width="78" height="60" rx="16" fill="var(--a2)" transform="rotate(6 147 60)"/>' +
-          '<circle cx="40" cy="50" r="5" fill="#0d0f14"/><circle cx="56" cy="48" r="5" fill="#0d0f14"/><circle cx="72" cy="46" r="5" fill="#0d0f14"/>' +
-          '<circle cx="100" cy="58" r="21" fill="#0d0f14"/>' +
-          '<text x="100" y="66" text-anchor="middle" font-size="21" font-weight="800" fill="#f3f4f7">VS</text>',
-      );
-    case 'bluff':
-      return svg(
-        '<rect x="34" y="18" width="62" height="86" rx="10" fill="var(--a2)" transform="rotate(-10 65 61)"/>' +
-          '<rect x="104" y="18" width="62" height="86" rx="10" fill="var(--a)" transform="rotate(10 135 61)"/>' +
-          '<text x="65" y="76" text-anchor="middle" font-size="46" font-weight="800" fill="#0d0f14" transform="rotate(-10 65 61)">?</text>' +
-          '<text x="135" y="76" text-anchor="middle" font-size="46" font-weight="800" fill="#0d0f14" transform="rotate(10 135 61)">!</text>',
-      );
-    case 'sketch':
-      return svg(
-        '<rect x="30" y="16" width="140" height="92" rx="10" fill="#f3f4f7"/>' +
-          '<path d="M48 82 C 62 40, 80 40, 92 70 S 124 96, 150 38" stroke="var(--a)" stroke-width="7" fill="none" stroke-linecap="round"/>' +
-          '<circle cx="64" cy="40" r="9" fill="none" stroke="var(--a2)" stroke-width="5"/>' +
-          '<path d="M140 90 l26 -26 8 8 -26 26 -12 4z" fill="var(--a2)"/>',
-      );
-    case 'oddone':
-      return svg(
-        [40, 78, 116].map((x) => `<circle cx="${x}" cy="60" r="17" fill="var(--a)"/>`).join('') +
-          '<circle cx="160" cy="54" r="19" fill="var(--a2)"/>' +
-          '<text x="160" y="63" text-anchor="middle" font-size="24" font-weight="800" fill="#0d0f14">?</text>' +
-          '<path d="M24 96 h112" stroke="var(--a)" stroke-width="6" stroke-linecap="round" opacity=".5"/>',
-      );
-    case 'hottakes':
-      return svg(
-        [
-          [58, 1],
-          [100, 2],
-          [142, 1],
-        ]
-          .map(([x, n]) => {
-            const fill = n === 2 ? 'var(--a2)' : 'var(--a)';
-            const top = n === 2 ? 34 : 50;
-            return `<circle cx="${x}" cy="${top}" r="13" fill="${fill}"/><path d="M${x! - 20} 96 v-12 a20 20 0 0 1 40 0 v12z" fill="${fill}" transform="translate(0 ${top - 50})"/>`;
-          })
-          .join('') +
-          '<rect x="24" y="94" width="152" height="10" rx="5" fill="#283040"/>' +
-          '<path d="M86 14 l6 6 8 -12 8 12 6 -6 -3 12 h-22z" fill="var(--a)"/>',
-      );
-    case 'doodle':
-      return svg(
-        '<rect x="14" y="30" width="48" height="36" rx="6" fill="#f3f4f7"/>' +
-          '<path d="M22 56 q8 -18 16 -4 t16 -6" stroke="var(--a)" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-          '<path d="M68 48 h14 m-6 -6 l6 6 -6 6" stroke="var(--a2)" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-          '<rect x="88" y="34" width="40" height="28" rx="14" fill="var(--a2)"/>' +
-          '<path d="M134 48 h14 m-6 -6 l6 6 -6 6" stroke="var(--a2)" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-          '<rect x="152" y="30" width="36" height="36" rx="6" fill="#f3f4f7"/>' +
-          '<path d="M160 58 l8 -16 8 10 6 -6" stroke="var(--a)" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-          '<path d="M40 84 q60 26 120 0" stroke="var(--a)" stroke-width="3" fill="none" stroke-dasharray="6 6"/>',
-      );
-  }
 }

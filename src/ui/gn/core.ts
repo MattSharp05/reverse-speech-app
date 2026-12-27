@@ -1,19 +1,21 @@
 import type { GameId, PlayerId } from '../../platform/module';
 import type { PublicPlayer, PublicRoom } from '../../net/gnProtocol';
 import { h } from '../dom';
+import { dubsSvg, guestSvg, type Mood } from './cast';
 import { play } from './sound';
 
+/** Seat colours; each seat also has its own character (`GUESTS` in cast.ts, same order). */
 export const PLAYER_COLORS = [
-  '#ff6b6b',
-  '#ffa94d',
+  '#ff5c7a',
+  '#ffa04d',
   '#ffd43b',
-  '#69db7c',
-  '#38d9a9',
-  '#4dabf7',
-  '#748ffc',
-  '#b197fc',
-  '#f783ac',
-  '#a9e34b',
+  '#4fd07f',
+  '#2fd0b0',
+  '#4db4ff',
+  '#8093ff',
+  '#b590ff',
+  '#ff8ac4',
+  '#b4e34b',
 ];
 
 export interface GameInfo {
@@ -94,13 +96,27 @@ export function playerMap(room: PublicRoom): Map<PlayerId, PublicPlayer> {
   return new Map(room.players.map((p) => [p.id, p]));
 }
 
-/** A round avatar with the player's initial in their colour. */
+/** An element holding one of our own SVG strings (never other people's text). */
+export function drawn(className: string, svg: string): HTMLElement {
+  const el = h('span', { class: className });
+  el.innerHTML = svg;
+  return el;
+}
+
+/** The player's character: a round portrait, or (`lg`) the whole figure. */
 export function avatar(p: PublicPlayer | undefined, size: 'sm' | 'md' | 'lg' = 'md'): HTMLElement {
-  return h(
-    'span',
-    { class: `gn-avatar ${size}${p && !p.online ? ' away' : ''}`, style: `--pc:${colorOf(p)}` },
-    (p?.name ?? '?').slice(0, 1).toUpperCase(),
-  );
+  const el = drawn(`gn-avatar ${size}${p && !p.online ? ' away' : ''}`, guestSvg(p?.color ?? 0, colorOf(p)));
+  el.style.setProperty('--pc', colorOf(p));
+  if (p) el.title = p.name;
+  return el;
+}
+
+/** Dubs, with an optional line to say. He gets nervous when the clock runs low. */
+export function dubs(mood: Mood, line?: string | null): HTMLElement {
+  const el = drawn('gn-dubs', dubsSvg(mood));
+  el.dataset.mood = mood;
+  if (line) el.append(h('span', { class: 'gn-bubble' }, line));
+  return el;
 }
 
 export function nameTag(p: PublicPlayer | undefined): HTMLElement {
@@ -120,6 +136,11 @@ export function timer(deadline: number | null, paused = false, big = false): HTM
     h('span', { class: 'gn-timer-num' }, ''),
   );
 }
+
+/** From here the clock makes Dubs nervous. */
+const NERVOUS_S = 10;
+/** The longest time left seen for each deadline, so the ring drains from full. */
+const fullTime = new Map<string, number>();
 
 let clock: () => number = Date.now;
 let tickSounds = false;
@@ -142,6 +163,14 @@ function updateTimers(): void {
     const num = el.querySelector('.gn-timer-num');
     if (num && num.textContent !== String(left)) num.textContent = String(left);
     el.classList.toggle('low', left <= 5);
+    const full = Math.max(fullTime.get(el.dataset.deadline!) ?? 1, (deadline - now) / 1000);
+    fullTime.set(el.dataset.deadline!, full);
+    el.style.setProperty('--left', String(Math.max(0, (deadline - now) / 1000 / full)));
+  });
+  document.querySelectorAll<HTMLElement>('.gn-stage .gn-dubs').forEach((el) => {
+    const svg = el.querySelector('svg');
+    const mood = lowest <= NERVOUS_S ? 'shocked' : el.dataset.mood!;
+    if (svg && svg.dataset.mood !== mood) svg.dataset.mood = mood;
   });
   if (tickSounds && lowest <= 5 && lowest > 0 && lowest !== lastTickSecond) play('tick');
   lastTickSecond = lowest;
@@ -260,5 +289,38 @@ export function waitingRow(room: PublicRoom, waiting: PlayerId[], label = 'Waiti
     { class: 'gn-waiting', 'data-testid': 'waiting' },
     h('span', {}, label),
     waiting.map((id) => avatar(players.get(id), 'sm')),
+  );
+}
+
+/** Who had finished the last time a crew was drawn, so only new arrivals jump. */
+let crewDone = { deadline: null as number | null, ids: new Set<PlayerId>() };
+
+/** Everyone in the game, standing on the TV: a shadow until they're done, then they pop in. */
+export function crew(
+  room: PublicRoom,
+  waiting: PlayerId[],
+  deadline: number | null,
+  label: string,
+): HTMLElement {
+  const players = playerMap(room);
+  if (crewDone.deadline !== deadline) crewDone = { deadline, ids: new Set() };
+  return h(
+    'div',
+    { class: 'gn-crew', 'data-testid': 'waiting' },
+    (room.game?.players ?? []).map((id) => {
+      const p = players.get(id);
+      const busy = waiting.includes(id);
+      const fresh = !busy && !crewDone.ids.has(id);
+      if (!busy) crewDone.ids.add(id);
+      return h(
+        'div',
+        {
+          class: `gn-crew-member${busy ? ' busy' : ''}${fresh ? ' fresh' : ''}`,
+          title: busy ? `${label} ${p?.name ?? ''}` : (p?.name ?? ''),
+        },
+        avatar(p, 'lg'),
+        h('span', {}, p?.name ?? '?'),
+      );
+    }),
   );
 }

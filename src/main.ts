@@ -1,5 +1,7 @@
 import './styles.css';
 import './ui/gn/gn.css';
+import './ui/gn/dubs.css';
+import './ui/gn/show.css';
 import { App } from './ui/app';
 import { GameNight } from './ui/gn/app';
 

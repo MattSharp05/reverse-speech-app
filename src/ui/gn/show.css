@@ -1,0 +1,1292 @@
+/*
+ * The show: a bright world per game with turning rays, sticker outlines and hard shadows, and
+ * the cast (cast.ts) on stage. Loads after gn.css, which holds the layout.
+ */
+
+/* ---------- Worlds: --a is the game's colour, --ray the lighter stripe ---------- */
+
+body.gn {
+  --edge: 3px solid var(--ink);
+  --drop: 0 0.3em 0 var(--ink);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --a: #ffd84a;
+  --a2: #ff5c7a;
+}
+
+.world-lobby {
+  --world: #ffd84a;
+  --ray: #ffe585;
+}
+.game-quip,
+.world-quip {
+  --a: #7fc8ff;
+  --world: #7fc8ff;
+  --ray: #a5daff;
+}
+.game-hottakes,
+.world-hottakes {
+  --a: #ff8a70;
+  --world: #ff8a70;
+  --ray: #ffa892;
+}
+.game-bluff,
+.world-bluff {
+  --a: #c3a3ff;
+  --world: #c3a3ff;
+  --ray: #d6c0ff;
+}
+.game-sketch,
+.world-sketch {
+  --a: #ff9acb;
+  --world: #ff9acb;
+  --ray: #ffb7da;
+}
+.game-oddone,
+.world-oddone {
+  --a: #a6e34b;
+  --world: #a6e34b;
+  --ray: #c0ee7c;
+}
+.game-doodle,
+.world-doodle {
+  --a: #ffb24d;
+  --world: #ffb24d;
+  --ray: #ffc77e;
+}
+.game-reverse,
+.world-reverse {
+  --a: #4fdccb;
+  --world: #4fdccb;
+  --ray: #86eadd;
+}
+
+.gn-tv {
+  background: var(--world);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.gn-tv::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax;
+  background: repeating-conic-gradient(var(--ray) 0 12deg, transparent 0 24deg);
+  animation: gn-spin 120s linear infinite;
+}
+
+/* The home and join pages: flat colour, no spinning behind a form. */
+.gn-phone {
+  background: var(--bg);
+}
+
+.gn-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--ink);
+  animation: gn-wipe 0.6s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+
+@keyframes gn-wipe {
+  from {
+    clip-path: circle(150% at 50% 50%);
+  }
+  to {
+    clip-path: circle(0 at 88% 25%);
+  }
+}
+
+/* ---------- Type ---------- */
+
+.gn h1,
+.gn h2,
+.gn h3,
+.gn-logo,
+.gn-code,
+.gn-input.code,
+.gn-btn,
+.gn-huge,
+.gn-banner,
+.gn-share,
+.gn-gain,
+.gn-letter,
+.gn-verdict,
+.gn-scores-pts,
+.gn-podium b,
+.gn-rank,
+.gn-timer,
+.gn-answer-text,
+.gn-option p,
+.gn-clue-text,
+.gn-entry-text,
+.gn-prompt,
+.gn-choice > span,
+.gn-secret b,
+.gn-game-pick b {
+  font-family: var(--show);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.gn-tv-frame .gn-lead,
+.gn-tv-frame .gn-kicker,
+.gn-tv-frame .gn-waiting,
+.gn-tv-frame .gn-explain,
+.gn-tv-frame .gn-source,
+.gn-tv-frame .gn-hint {
+  color: var(--ink);
+}
+
+.gn-kicker {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1.05em;
+  font-weight: 800;
+}
+
+/* A name wears its player's colour as a highlighter, so it stays readable on anything. */
+.gn-name {
+  background: color-mix(in srgb, var(--pc) 60%, #fff);
+  border-radius: 0.3em;
+  padding: 0 0.28em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ---------- Stickers: outline and hard shadow ---------- */
+
+.gn-btn,
+.gn-choice,
+.gn-card,
+.gn-join-panel,
+.gn-launch,
+.gn-answer-card,
+.gn-option,
+.gn-clue,
+.gn-entry,
+.gn-attempt,
+.gn-scores li,
+.gn-podium li,
+.gn-dialog,
+.gn-prompt,
+.gn-secret,
+.gn-invite,
+.gn-game-pick,
+.gn-note.compact,
+.gn-drawing,
+.gn-pad-canvas {
+  border: var(--edge);
+  box-shadow: var(--drop);
+}
+
+.gn-input,
+.gn-answer textarea,
+.gn-answer input,
+.gn-answer-row input,
+.gn-word-row input,
+.gn-select,
+.gn-code,
+.gn-qr,
+.gn-player,
+.gn-icon-btn,
+.gn .btn.play.gn-play {
+  border: var(--edge);
+}
+
+.gn-input:focus,
+.gn-answer textarea:focus,
+.gn-answer input:focus,
+.gn-answer-row input:focus,
+.gn-word-row input:focus,
+.gn-select:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.gn :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.gn-btn {
+  background: #fff;
+  box-shadow: 0 4px 0 var(--ink);
+  transition:
+    transform 0.12s var(--out),
+    box-shadow 0.12s var(--out);
+}
+
+.gn-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--ink);
+}
+
+.gn-btn.primary,
+.gn-btn.primary:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--ink);
+}
+
+.gn-btn:active:not(:disabled),
+.gn-choice:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.gn-btn:disabled {
+  opacity: 1;
+  color: var(--muted);
+  background: #e9e1d0;
+}
+
+.gn-link {
+  color: var(--ink);
+}
+
+/* ---------- The cast ---------- */
+
+.gn-avatar {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pc) 28%, #fff);
+  box-shadow: none;
+  border: 2px solid var(--ink);
+  box-sizing: border-box;
+}
+
+.gn-avatar svg {
+  display: block;
+  width: 88%;
+  height: 100%;
+  margin-top: 8%;
+}
+
+.gn-avatar.lg {
+  overflow: visible;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  --size: auto;
+  width: 6em;
+  font-size: 1em;
+}
+
+.gn-avatar.lg svg {
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+.gn-guest {
+  overflow: hidden;
+}
+
+.gn-dubs {
+  position: relative;
+  display: block;
+  width: 11em;
+  flex: none;
+}
+
+.gn-stage.intro .gn-dubs,
+.gn-stage.center > .gn-dubs {
+  width: 13em;
+}
+
+.gn-stage.intro .gn-huge {
+  margin-top: -0.1em;
+}
+
+/* ---------- Home and joining ---------- */
+
+/* The yellow runs to the edges of the window, whatever the column's width. */
+.gn-hero {
+  max-width: none;
+  padding-bottom: 32px;
+  background: var(--pop);
+  box-shadow: 0 0 0 100vmax var(--pop);
+  clip-path: inset(-100vmax -100vmax 0);
+}
+
+.gn-logo-mark i {
+  border: 2px solid var(--ink);
+}
+
+.gn-hero-title {
+  max-width: 20ch;
+}
+
+.gn-home .gn-lead {
+  color: var(--ink);
+}
+
+.gn-hero-art {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(8px, 2vw, 24px);
+  border-bottom: 4px solid var(--ink);
+  overflow: hidden;
+}
+
+.gn-hero-art .gn-dubs {
+  width: clamp(110px, 17vw, 190px);
+  margin-bottom: -4px;
+}
+
+.gn-guests {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.gn-guests .gn-avatar {
+  width: 9.6%;
+  animation: gn-arrive 0.6s var(--spring) both;
+}
+
+.gn-guests .gn-avatar:nth-child(even) {
+  animation-delay: 0.12s;
+}
+
+@media (max-width: 700px) {
+  .gn-guests .gn-avatar {
+    width: 24%;
+  }
+  .gn-guests .gn-avatar:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+.gn-foot,
+.gn-hint,
+.gn-field {
+  color: var(--muted);
+}
+
+/* ---------- Game cards ---------- */
+
+.gn-card {
+  transition:
+    transform 0.25s var(--spring),
+    box-shadow 0.25s;
+}
+
+.gn-card-art {
+  background: var(--a);
+  border-bottom: var(--edge);
+}
+
+.gn-art svg {
+  overflow: visible;
+}
+
+.gn-card.clickable:hover {
+  border-color: var(--ink);
+  transform: translateY(-4px) rotate(-1deg);
+}
+
+.gn-card.selected {
+  background: var(--a);
+  border-color: var(--ink);
+  box-shadow:
+    0 0 0 5px #fff,
+    0 0 0 8px var(--ink);
+}
+
+.gn-card.selected .gn-card-blurb,
+.gn-card.selected .gn-card-cta {
+  color: var(--ink);
+}
+
+.gn-game-pick {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  align-content: center;
+}
+
+.gn-game-pick .gn-art {
+  grid-row: 1 / 3;
+  height: 34px;
+}
+
+.gn-game-pick b {
+  align-self: end;
+  line-height: 1.1;
+}
+
+.gn-game-pick small {
+  align-self: start;
+}
+
+.gn-game-pick.selected {
+  background: var(--a);
+  border-color: var(--ink);
+}
+
+.gn-game-pick.selected small {
+  color: var(--ink);
+}
+
+/* On the lobby's TV: everything in one screen. */
+.gn-cards.compact .gn-card-art {
+  aspect-ratio: auto;
+  height: 5.6em;
+  padding: 0.5em;
+  box-sizing: border-box;
+}
+
+.gn-cards.compact .gn-card-art svg {
+  display: block;
+  width: 100%;
+  height: 4.6em;
+}
+
+.gn-cards.compact .gn-card-body {
+  padding: 0.5em 0.8em 0.6em;
+}
+
+.gn-cards.compact .gn-card-cta {
+  display: none;
+}
+
+.gn-cards.compact .gn-card-tag {
+  font-size: 0.9em;
+}
+
+/* ---------- TV bar and lobby ---------- */
+
+.gn-bar {
+  background: #fff;
+  border-bottom: var(--edge);
+  backdrop-filter: none;
+}
+
+.gn-bar-game {
+  background: var(--a);
+  color: var(--ink);
+}
+
+.gn-sound-prompt {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1.2em);
+  translate: -50% 0;
+  background: var(--pop);
+  white-space: nowrap;
+  animation: gn-pop 0.5s var(--spring) both;
+}
+
+.gn-code {
+  background: var(--pop);
+  letter-spacing: 0.08em;
+  padding-left: 0.08em;
+}
+
+.gn-player {
+  background: color-mix(in srgb, var(--pc) 28%, #fff);
+  padding-block: 0.35em;
+}
+
+.gn-pick-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.2em;
+  height: 4.6em;
+}
+
+/* He stands behind the cards. */
+.gn-pick-head .gn-dubs {
+  width: 7em;
+  align-self: flex-start;
+  margin: -1em 0 -5em 1em;
+  z-index: -1;
+}
+
+.gn-setting {
+  color: var(--ink);
+}
+
+/* ---------- On stage ---------- */
+
+.gn-tv-title {
+  line-height: 1.08;
+}
+
+.gn-timer {
+  --t: #2fd18b;
+  position: relative;
+  border: 0.16em solid var(--ink);
+  background: conic-gradient(var(--t) calc(var(--left, 1) * 1turn), #fff 0);
+  color: var(--ink);
+}
+
+.gn-timer::before {
+  content: '';
+  position: absolute;
+  inset: 0.38em;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.1em solid var(--ink);
+}
+
+.gn-timer-num {
+  position: relative;
+}
+
+.gn-timer.low {
+  --t: var(--bad);
+  color: var(--ink);
+  animation: gn-thump 0.5s var(--out) infinite;
+}
+
+.gn-timer.low::before {
+  background: #ffd0d4;
+}
+
+@keyframes gn-thump {
+  from {
+    transform: scale(1.18);
+  }
+}
+
+.gn-stage.prompt {
+  gap: 1em;
+  padding-bottom: 0;
+}
+
+.gn-stage.prompt .gn-tv-head {
+  align-items: center;
+  margin-bottom: -2.4em;
+}
+
+.gn-stage.prompt .gn-kicker,
+.gn-stage.center .gn-kicker {
+  align-self: flex-start;
+  background: #fff;
+  border: var(--edge);
+  border-radius: 99px;
+  padding: 0.2em 0.9em;
+}
+
+.gn-stage.center .gn-kicker {
+  align-self: center;
+}
+
+.gn-stage.prompt .gn-timer {
+  z-index: 2;
+}
+
+/* The prompt is what Dubs is saying. */
+.gn-say {
+  position: relative;
+  align-self: center;
+  width: min(100%, 58em);
+  margin-top: 1.4em;
+  flex: 1;
+  max-height: 24em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  text-align: center;
+  background: #fff;
+  border: 0.28em solid var(--ink);
+  border-radius: 2.4em;
+  box-shadow: 0 0.55em 0 var(--ink);
+  padding: 1.8em 3em;
+  box-sizing: border-box;
+}
+
+.gn-stage.prompt .gn-say {
+  animation: gn-slam 0.55s var(--spring) both;
+}
+
+.gn-say::after {
+  content: '';
+  position: absolute;
+  left: 7em;
+  bottom: -1.5em;
+  width: 2.2em;
+  height: 2.2em;
+  background: #fff;
+  border: solid var(--ink);
+  border-width: 0 0.28em 0.28em 0;
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+
+.gn-say .gn-tv-title {
+  font-size: 3.9em;
+  max-width: 22ch;
+  margin: 0;
+}
+
+.gn-say .gn-lead {
+  font-size: 1.35em;
+  max-width: 52ch;
+  font-weight: 600;
+}
+
+.gn-floor {
+  display: flex;
+  align-items: flex-end;
+  gap: 2em;
+  margin-top: auto;
+}
+
+.gn-stage.prompt .gn-floor {
+  padding: 1.6em 0 1em 2em;
+}
+
+.gn-crew {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em 1.4em;
+}
+
+.gn-crew-member {
+  width: 6em;
+  display: grid;
+  gap: 0.2em;
+  justify-items: center;
+  text-align: center;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+
+.gn-crew-member.busy .gn-avatar {
+  filter: brightness(0);
+  opacity: 0.25;
+}
+
+.gn-crew-member.fresh .gn-avatar {
+  animation: gn-hop 0.55s var(--spring);
+}
+
+@keyframes gn-hop {
+  0% {
+    transform: scale(1.2, 0.75);
+  }
+  45% {
+    transform: translateY(-1.6em) scale(0.92, 1.1);
+  }
+}
+
+@keyframes gn-slam {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-3deg);
+  }
+}
+
+@keyframes gn-arrive {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.gn-waiting {
+  align-self: flex-start;
+  background: #fff;
+  border: var(--edge);
+  border-radius: 99px;
+  padding: 0.35em 1em;
+  font-weight: 700;
+}
+
+/* Answers, clues and drawings fill the middle of the screen. */
+.gn-tv .gn-options:not(.column),
+.gn-tv .gn-clues,
+.gn-tv .gn-attempts,
+.gn-tv .gn-chain {
+  flex: 1;
+  align-content: center;
+}
+
+.gn-tv .gn-options:not(.column) {
+  gap: 1.6em;
+}
+
+.gn-tv .gn-options:not(.column) .gn-option {
+  min-height: 7.5em;
+  justify-content: center;
+  padding: 1.2em 1.4em;
+}
+
+.gn-tv .gn-options:not(.column) .gn-option p {
+  font-size: 1.9em;
+}
+
+.gn-tv .gn-clues {
+  grid-template-columns: repeat(auto-fit, minmax(17em, 1fr));
+  gap: 1.4em;
+}
+
+.gn-tv .gn-clue {
+  padding: 1.3em 1.4em;
+}
+
+.gn-tv .gn-clue .gn-avatar.sm {
+  --size: 2.8em;
+}
+
+.gn-tv .gn-chain {
+  justify-content: center;
+  align-items: center;
+}
+
+.gn-option:nth-child(3n + 1) {
+  background: #fff0b3;
+}
+
+.gn-option:nth-child(3n + 2) {
+  background: #ffdceb;
+}
+
+.gn-option:nth-child(3n) {
+  background: #d9f7f2;
+}
+
+.gn .btn.rec,
+.gn .btn.icon {
+  border: var(--edge);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.gn .btn.rec {
+  background: var(--accent);
+}
+
+/* Quip: two cards that lean apart; the winner grows. */
+.gn-answer-card {
+  border-width: 0.24em;
+  box-shadow: 0 0.5em 0 var(--ink);
+  transition: transform 0.5s var(--spring);
+}
+
+.gn-answer-card:nth-child(odd) {
+  background: #fff0b3;
+  rotate: -1.2deg;
+}
+
+.gn-answer-card:nth-child(even) {
+  background: #ffdceb;
+  rotate: 1.2deg;
+}
+
+.gn-versus:not(.many) {
+  gap: 3.4em;
+}
+
+.gn-versus:not(.many) .gn-answer-card {
+  min-height: 13em;
+}
+
+.gn-versus:not(.many) .gn-answer-text {
+  font-size: 2.5em;
+  margin: auto;
+  text-align: center;
+}
+
+.gn-answer-card.winner {
+  border-color: var(--ink);
+  box-shadow: 0 0.5em 0 var(--ink);
+  scale: 1.04;
+}
+
+.gn-answer-card footer {
+  width: 100%;
+}
+
+.gn-letter {
+  background: var(--accent);
+  border: var(--edge);
+}
+
+.gn-banner {
+  background: var(--pop);
+  border: 0.18em solid var(--ink);
+  border-radius: 0.6em;
+  box-shadow: 0 0.25em 0 var(--ink);
+  rotate: -2deg;
+}
+
+.gn-gain {
+  border: 2px solid var(--ink);
+}
+
+.gn-options .gn-option.truth {
+  border-color: var(--ink);
+  background: #8ff0c0;
+}
+
+.gn-option-tag,
+.gn-option.truth .gn-option-tag {
+  color: var(--ink);
+  letter-spacing: 0;
+}
+
+.gn-option.lie {
+  opacity: 1;
+}
+
+.gn-blank {
+  border-bottom-color: var(--ink);
+}
+
+.gn-clue.odd {
+  background: var(--pop);
+  border-color: var(--ink);
+}
+
+.gn-accent {
+  color: var(--ink);
+  background: #fff;
+  border: 0.08em solid var(--ink);
+  border-radius: 0.3em;
+  padding: 0 0.25em;
+}
+
+.gn-attempt.right {
+  background: #b9f5d6;
+  border-color: var(--ink);
+}
+
+.gn-attempt.done,
+.gn-attempt.wrong {
+  border-color: var(--ink);
+}
+
+.gn-attempt.right .gn-verdict,
+.gn-attempt.wrong .gn-verdict {
+  color: var(--ink);
+}
+
+.gn-steps li::marker {
+  color: var(--ink);
+  font-family: var(--show);
+}
+
+.gn-tv .gn-steps {
+  background: #fff;
+  border: 0.18em solid var(--ink);
+  border-radius: 1em;
+  box-shadow: 0 0.3em 0 var(--ink);
+  padding: 1em 1.4em 1em 2.2em;
+  margin: 0;
+  font-weight: 700;
+}
+
+.gn-entry.big {
+  border-color: var(--ink);
+}
+
+/* Hot Takes: who the group picked, with their voters stacked above. */
+.gn-lineup {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.6em 2.6em;
+}
+
+.gn-candidate {
+  width: 9em;
+  display: grid;
+  gap: 0.4em;
+  justify-items: center;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.gn-candidate .gn-votes {
+  justify-content: center;
+}
+
+.gn-candidate .gn-votes .gn-avatar {
+  --size: 2.7em;
+  animation: gn-stamp 0.4s var(--spring) both;
+}
+
+@keyframes gn-stamp {
+  from {
+    opacity: 0;
+    transform: translateY(-3em) scale(1.8);
+  }
+}
+
+.gn-candidate .gn-avatar.lg {
+  width: 7em;
+}
+
+.gn-candidate.top .gn-avatar.lg {
+  width: 11em;
+  animation: gn-cheer 0.8s ease-in-out infinite alternate;
+}
+
+.gn-candidate.top {
+  width: 12em;
+  font-size: 1.15em;
+}
+
+@keyframes gn-cheer {
+  from {
+    transform: scale(1.04, 0.96);
+  }
+  to {
+    transform: translateY(-0.7em) scale(0.98, 1.03);
+  }
+}
+
+.still .gn-candidate .gn-votes .gn-avatar,
+.still .gn-stage.prompt .gn-say {
+  animation: none;
+}
+
+/* Scores and results */
+.gn-scores li {
+  background: color-mix(in srgb, var(--pc) 45%, #fff);
+}
+
+.gn-podium li,
+.gn-podium li.first {
+  background: color-mix(in srgb, var(--pc) 45%, #fff);
+  border: var(--edge);
+}
+
+.gn-podium li.first {
+  background: var(--pc);
+}
+
+.gn-rank,
+.gn-trophy {
+  color: var(--ink);
+}
+
+.gn-winners {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1em 2em;
+}
+
+.gn-winners .gn-avatar {
+  width: 10em;
+  animation: gn-cheer 0.8s ease-in-out infinite alternate;
+}
+
+.gn-results {
+  gap: 1em;
+  padding-top: 2em;
+}
+
+.gn-paused {
+  background: color-mix(in srgb, var(--world, #ffd84a) 88%, transparent);
+  backdrop-filter: none;
+  align-content: center;
+  gap: 1em;
+}
+
+/* ---------- Phones ---------- */
+
+.gn-phone-frame {
+  background: var(--bg);
+}
+
+.gn-phone-bar {
+  background: var(--world, var(--a));
+  border-bottom: var(--edge);
+}
+
+.gn-phone-bar .gn-bar-game {
+  background: #fff;
+}
+
+.gn-phone-bar .gn-name {
+  background: none;
+  padding: 0;
+}
+
+.gn-dot {
+  border: 2px solid var(--ink);
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+}
+
+.gn-host-strip {
+  border-bottom: var(--edge);
+}
+
+.gn-prompt {
+  border-radius: 20px;
+}
+
+.gn-alert {
+  background: var(--pop);
+  border: var(--edge);
+}
+
+.gn-choice {
+  transition:
+    transform 0.12s var(--out),
+    box-shadow 0.12s var(--out);
+}
+
+.gn-choices {
+  gap: 14px;
+}
+
+.gn-choice:nth-child(odd) {
+  background: #fff0b3;
+}
+
+.gn-choice:nth-child(even) {
+  background: #ffdceb;
+}
+
+.gn-choice.selected {
+  background: #8febdf;
+  border-color: var(--ink);
+}
+
+.gn-choice:disabled {
+  opacity: 0.55;
+}
+
+.gn-choice.person {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+  background: #fff;
+}
+
+.gn-choice.person .gn-avatar {
+  width: 58px;
+  grid-row: 1 / 3;
+}
+
+.gn-choice.person > span:only-of-type,
+.gn-choice.person > span:last-child {
+  grid-row: 1 / 3;
+}
+
+.gn-choices.grid .gn-choice.person {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  padding: 12px 8px;
+  gap: 6px;
+}
+
+.gn-choices.grid .gn-choice.person .gn-avatar {
+  width: 68px;
+}
+
+.gn-choices.grid .gn-choice.person > * {
+  grid-row: auto;
+}
+
+.gn-note-art {
+  font-size: 1em;
+  animation: none;
+}
+
+.gn-note-art .gn-avatar.lg {
+  width: 150px;
+  animation: gn-hop 0.6s var(--spring);
+}
+
+.gn-note-art .gn-dubs {
+  width: 170px;
+}
+
+.still .gn-note-art .gn-avatar {
+  animation: none;
+}
+
+.gn-note.compact .gn-note-art {
+  font-size: 1em;
+}
+
+.gn-note.compact .gn-note-art .gn-avatar.lg,
+.gn-note.compact .gn-note-art .gn-dubs {
+  width: 52px;
+}
+
+.gn-me-big .gn-avatar.lg {
+  width: 190px;
+  animation: gn-cheer 1.4s ease-in-out infinite alternate;
+}
+
+.gn-secret.odd b {
+  color: var(--ink);
+}
+
+.gn-secret {
+  background: #fff;
+}
+
+.gn-secret.odd {
+  background: var(--pop);
+}
+
+.gn-secret small {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.gn-size,
+.gn-swatch {
+  border-color: var(--ink);
+}
+
+.gn-swatch.on {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 6px var(--ink);
+}
+
+.gn-size.on {
+  background: var(--pop);
+  border-color: var(--ink);
+}
+
+.gn-num {
+  border: 2px solid var(--ink);
+}
+
+/* Phones only: the TV's stage, on a phone. */
+.gn-mini {
+  background: var(--world);
+  border: var(--edge);
+  border-radius: 20px;
+  padding: 14px;
+  margin: 0;
+}
+
+.gn-mini .gn-stage {
+  padding: 0 0 4px;
+}
+
+.gn-mini .gn-stage.prompt .gn-tv-head {
+  margin: 0;
+}
+
+.gn-mini .gn-say {
+  margin: 0;
+  padding: 1.4em 1.2em;
+  border-radius: 1.4em;
+}
+
+.gn-mini .gn-say::after {
+  left: 3em;
+}
+
+.gn-mini .gn-say .gn-tv-title {
+  font-size: 2em;
+}
+
+.gn-mini .gn-say .gn-lead {
+  font-size: 1.1em;
+}
+
+.gn-mini .gn-dubs {
+  width: 6em;
+}
+
+.gn-mini .gn-floor,
+.gn-mini .gn-stage.prompt .gn-floor {
+  gap: 0.8em;
+  padding: 1.4em 0 0;
+}
+
+.gn-mini .gn-crew {
+  gap: 0.6em;
+}
+
+.gn-mini .gn-crew-member {
+  width: 4.2em;
+  font-size: 0.9em;
+}
+
+.gn-mini .gn-crew-member .gn-avatar {
+  width: 4em;
+}
+
+.gn-mini .gn-lineup {
+  gap: 0.8em;
+}
+
+.gn-mini .gn-candidate {
+  width: 5.4em;
+}
+
+.gn-mini .gn-candidate .gn-avatar.lg {
+  width: 4.4em;
+}
+
+.gn-mini .gn-candidate.top .gn-avatar.lg {
+  width: 6em;
+}
+
+.gn-mini .gn-versus:not(.many) {
+  gap: 18px;
+}
+
+.gn-mini .gn-versus:not(.many) .gn-answer-card {
+  min-height: 6em;
+}
+
+.gn-mini .gn-steps {
+  max-width: none;
+}
+
+.gn-phone .gn-results {
+  background: var(--world);
+  border: var(--edge);
+  border-radius: 20px;
+  padding: 16px 12px 24px;
+}
+
+.gn-phone .gn-winners .gn-dubs {
+  width: 7em;
+}
+
+.gn-phone .gn-winners .gn-avatar {
+  width: 7em;
+}
+
+@media (max-width: 900px) {
+  .gn-tv .gn-say .gn-tv-title {
+    font-size: 2.2em;
+  }
+  .gn-tv .gn-say {
+    padding: 1.6em 1.4em;
+  }
+  .gn-tv .gn-dubs {
+    width: 7em;
+  }
+  .gn-crew-member .gn-avatar.lg {
+    width: 4em;
+  }
+}

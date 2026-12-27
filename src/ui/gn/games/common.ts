@@ -1,10 +1,17 @@
 import { h } from '../../dom';
-import { timer } from '../core';
+import type { PublicPlayer, PublicRoom } from '../../../net/gnProtocol';
+import type { PlayerId } from '../../../platform/module';
+import type { Mood } from '../cast';
+import { avatar, crew, dubs, timer } from '../core';
 import { buzz, play } from '../sound';
 
-/** A big phone message: emoji, title, line. */
+/** Whose phone this is, for the notes that show their character. */
+let me: PublicPlayer | undefined;
+export const setMe = (player: PublicPlayer | undefined): void => void (me = player);
+
+/** A big phone message: the player's own character (or Dubs in a mood), title, line. */
 export function phoneNote(
-  emoji: string,
+  who: 'me' | Mood,
   title: string,
   line?: string | Node | null,
   testId?: string,
@@ -12,13 +19,13 @@ export function phoneNote(
   return h(
     'div',
     { class: 'gn-note', 'data-testid': testId },
-    h('div', { class: 'gn-note-emoji' }, emoji),
+    h('div', { class: 'gn-note-art' }, who === 'me' ? avatar(me, 'lg') : dubs(who)),
     h('h2', {}, title),
     line ? h('p', {}, line) : null,
   );
 }
 
-export const lookUp = (line = 'Look at the TV!') => phoneNote('📺', line, null, 'look-up');
+export const lookUp = (line = 'Look at the TV!') => phoneNote('happy', line, null, 'look-up');
 
 /** The phone's header for a phase: what to do, and the time left. */
 export function phoneHead(title: string, deadline: number | null, paused: boolean): HTMLElement {
@@ -37,6 +44,39 @@ export function tvHead(
     { class: 'gn-tv-head' },
     h('div', {}, h('p', { class: 'gn-kicker' }, kicker), h('h1', { class: 'gn-tv-title' }, title)),
     timer(deadline, paused, true),
+  );
+}
+
+/**
+ * The TV while everyone's busy on their phones: Dubs says what to do in one big bubble, and
+ * the players stand beside him, popping in as they finish.
+ */
+export function promptStage(o: {
+  room: PublicRoom;
+  kicker: string;
+  title: string | Node;
+  lead?: string;
+  deadline: number | null;
+  paused: boolean;
+  waiting: PlayerId[];
+  label: string;
+}): HTMLElement {
+  return h(
+    'section',
+    { class: 'gn-stage prompt' },
+    h(
+      'header',
+      { class: 'gn-tv-head' },
+      h('p', { class: 'gn-kicker' }, o.kicker),
+      timer(o.deadline, o.paused, true),
+    ),
+    h(
+      'div',
+      { class: 'gn-say' },
+      h('h1', { class: 'gn-tv-title' }, o.title),
+      o.lead ? h('p', { class: 'gn-lead' }, o.lead) : null,
+    ),
+    h('div', { class: 'gn-floor' }, dubs('thinking'), crew(o.room, o.waiting, o.deadline, o.label)),
   );
 }
 
@@ -94,16 +134,25 @@ export function answerBox(options: {
 /** A tall choice button for votes and picks. */
 export function choiceButton(
   label: string,
-  options: { disabled?: boolean; note?: string; selected?: boolean; testId?: string; onClick(): void },
+  options: {
+    disabled?: boolean;
+    note?: string;
+    /** Shown beside the label when the choice is a person. */
+    player?: PublicPlayer;
+    selected?: boolean;
+    testId?: string;
+    onClick(): void;
+  },
 ): HTMLButtonElement {
   const button = h(
     'button',
     {
-      class: `gn-choice${options.selected ? ' selected' : ''}`,
+      class: `gn-choice${options.selected ? ' selected' : ''}${options.player ? ' person' : ''}`,
       type: 'button',
       disabled: options.disabled,
       'data-testid': options.testId,
     },
+    options.player ? avatar(options.player, 'lg') : null,
     h('span', {}, label),
     options.note ? h('small', {}, options.note) : null,
   );

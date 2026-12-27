@@ -9,7 +9,7 @@ stage) when there's nothing to do. Classic two-player Esrever stays at
 
 ## Stack
 
-TypeScript (strict) · Vite · plain DOM/CSS (Game Night: Bricolage Grotesque, dark; classic:
+TypeScript (strict) · Vite · plain DOM/CSS (Game Night: Lilita One + Nunito, light; classic:
 Fredoka) · Web Audio + MediaRecorder · WebCrypto · Supabase Realtime · `uqr` · pnpm · Vitest ·
 Playwright · ESLint + Prettier.
 
@@ -36,7 +36,9 @@ Playwright · ESLint + Prettier.
 - `src/ui/gn/` Game Night UI: `app.ts` (home, TV lobby/game/results, phone screens; re-render
   by key), `games/*.ts` (each game's TV + phone screens), `core.ts` (timers, drafts, avatars),
   `sound.ts` (synth cues), `music.ts` (soundtrack; two tracks per game, see `docs/music.md`),
-  `qr.ts`, `gn.css`. Classic UI: `src/ui/app.ts`, `screens.ts`, `widgets.ts`.
+  `qr.ts`, `cast.ts` (all drawn characters and icons: ten guests, one per seat colour; Dubs the
+  host and his moods; keep them deadpan, not cute), `gn.css` (layout), `show.css` (the look: a
+  colour world per game, stickers, stage), `dubs.css`. Classic UI: `src/ui/app.ts`, `screens.ts`, `widgets.ts`.
 - `src/game/`, `src/audio/` classic Esrever rules and audio (reused by Reverse).
 
 ## Conventions

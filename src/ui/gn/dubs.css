@@ -1,0 +1,102 @@
+/* Dubs's moods (drawn in cast.ts). He keeps his cool: small sways, slow blinks, spinning reels. */
+.dubs {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.dubs [data-for] {
+  display: none;
+}
+
+.dubs[data-mood='idle'] [data-for~='idle'],
+.dubs[data-mood='happy'] [data-for~='happy'],
+.dubs[data-mood='shocked'] [data-for~='shocked'],
+.dubs[data-mood='thinking'] [data-for~='thinking'] {
+  display: inline;
+}
+
+.dubs-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: dubs-sway 3.6s ease-in-out infinite;
+}
+
+.dubs .pupils {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dubs[data-mood='thinking'] .pupils {
+  transform: translate(8px, 0);
+}
+
+.dubs[data-mood='shocked'] .pupils {
+  transform: translateY(-5px);
+}
+
+.dubs .reel {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: dubs-spin 6s linear infinite;
+}
+
+.dubs[data-mood='happy'] .reel {
+  animation-duration: 1.4s;
+}
+
+.dubs[data-mood='shocked'] .dubs-body {
+  animation: dubs-jolt 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dubs[data-mood='happy'] .dubs-body {
+  animation: dubs-groove 1.1s ease-in-out infinite;
+}
+
+.dubs .wave {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: dubs-toast 1.1s ease-in-out infinite;
+}
+
+@keyframes dubs-sway {
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+
+@keyframes dubs-groove {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes dubs-toast {
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes dubs-jolt {
+  from {
+    transform: translateY(-10px) scaleY(1.05);
+  }
+}
+
+@keyframes dubs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dubs,
+  .dubs * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

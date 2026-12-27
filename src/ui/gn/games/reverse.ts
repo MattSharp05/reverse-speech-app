@@ -2,7 +2,7 @@ import { WORD_MAX } from '../../../games/reverse/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h, toast } from '../../dom';
 import { playButton, recordButton } from '../../widgets';
-import { avatar, draftInput, drafts, gainedBadge, nameTag, scoreList, waitingRow } from '../core';
+import { avatar, crew, draftInput, drafts, dubs, gainedBadge, nameTag, scoreList } from '../core';
 import { choiceButton, lookUp, phoneHead, phoneNote, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
@@ -53,7 +53,12 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
           h('li', {}, 'Each round you get someone else’s word, played backwards.'),
           h('li', {}, 'Copy the sound, flip your copy, and guess the word.'),
         ),
-        waitingRow(room, v.waiting, 'Still recording:'),
+        h(
+          'div',
+          { class: 'gn-floor' },
+          dubs('thinking'),
+          crew(room, v.waiting, v.deadline, 'Still recording:'),
+        ),
       );
     case 'guess':
       return h(
@@ -79,7 +84,7 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
               h(
                 'span',
                 { class: 'gn-attempt-state' },
-                a.done ? 'Guessed ✓' : a.copied ? 'Copied 🎙️' : 'Listening 👂',
+                a.done ? 'Guessed ✓' : a.copied ? 'Copied' : 'Listening',
               ),
             ),
           ),
@@ -156,7 +161,7 @@ function recordWords(v: View, priv: Priv, send: (a: unknown) => void, paused: bo
   const sync = () => {
     const left = rows.filter((i) => !(drafts.get(key(i)) ?? '').trim() || !wordClips.has(key(i))).length;
     lock.disabled = left > 0;
-    lock.textContent = left ? `${left} to go…` : '🔒 Lock in my words';
+    lock.textContent = left ? `${left} to go…` : 'Lock in my words';
   };
   const list = rows.map((i) => {
     const input = draftInput(key(i), {
@@ -213,15 +218,15 @@ function recordWords(v: View, priv: Priv, send: (a: unknown) => void, paused: bo
 }
 
 function phone({ view: v, priv, send, paused, sending, players }: PhoneCtx<View, Priv>): HTMLElement {
-  if (!priv) return phoneNote('⏳', 'One moment…');
+  if (!priv) return phoneNote('thinking', 'One moment…');
   switch (v.phase) {
     case 'record':
-      if (priv.locked) return phoneNote('🔒', 'Words locked in!', 'Waiting for everyone else.', 'locked');
+      if (priv.locked) return phoneNote('me', 'Words locked in!', 'Waiting for everyone else.', 'locked');
       return recordWords(v, priv, send, paused);
     case 'guess': {
       const a = priv.attempt;
       if (!a) return lookUp('No word for you this round. Watch the TV');
-      if (a.guess !== null) return phoneNote('🤞', 'Guess in!', `“${a.guess}”`, 'guessed');
+      if (a.guess !== null) return phoneNote('me', 'Guess in!', `“${a.guess}”`, 'guessed');
       const key = `rev-guess-${v.round}`;
       const input = draftInput(key, {
         placeholder: 'What’s the word?',

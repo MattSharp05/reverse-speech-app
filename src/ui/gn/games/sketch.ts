@@ -3,7 +3,7 @@ import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
 import { avatar, draftInput, drafts, nameTag, scoreList, waitingRow } from '../core';
 import { drawingView, drawPad } from './canvas';
-import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, tvHead } from './common';
+import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
 interface Option {
@@ -45,19 +45,16 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
   const kicker = `Drawing ${v.index + 1} of ${v.count}`;
   switch (v.phase) {
     case 'draw':
-      return h(
-        'section',
-        { class: 'gn-stage' },
-        tvHead(
-          v.rounds > 1 ? `Round ${v.round + 1} of ${v.rounds}` : 'Sketch It',
-          'Draw your secret prompt on your phone!',
-          v.deadline,
-          paused,
-        ),
-        h('div', { class: 'gn-big-icon', 'aria-hidden': 'true' }, '🖍️'),
-        h('p', { class: 'gn-lead' }, 'Nobody else knows what you’re drawing. Keep it that way.'),
-        waitingRow(room, v.waiting, 'Still drawing:'),
-      );
+      return promptStage({
+        room,
+        kicker: v.rounds > 1 ? `Round ${v.round + 1} of ${v.rounds}` : 'Sketch It',
+        title: 'Draw your secret prompt on your phone!',
+        lead: 'Nobody else knows what you’re drawing. Keep it that way.',
+        deadline: v.deadline,
+        paused,
+        waiting: v.waiting,
+        label: 'Still drawing:',
+      });
     case 'caption':
       return h(
         'section',
@@ -140,10 +137,10 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
 function phone({ view: v, priv, send, paused, sending, phonesOnly }: PhoneCtx<View, Priv>): HTMLElement {
   // No TV: the drawing has to be on the phone.
   const drawing = () => (phonesOnly ? drawingView(v.drawing, 'phone-drawing') : null);
-  if (!priv) return phoneNote('⏳', 'One moment…');
+  if (!priv) return phoneNote('thinking', 'One moment…');
   switch (v.phase) {
     case 'draw':
-      if (priv.drawn) return phoneNote('🎨', 'Masterpiece sent!', 'Waiting for the other artists.', 'drawn');
+      if (priv.drawn) return phoneNote('me', 'Masterpiece sent!', 'Waiting for the other artists.', 'drawn');
       if (!priv.prompt) return lookUp('You’ll play next game. Watch the TV');
       return h(
         'div',
@@ -154,8 +151,8 @@ function phone({ view: v, priv, send, paused, sending, phonesOnly }: PhoneCtx<Vi
       );
     case 'caption': {
       if (priv.artist)
-        return phoneNote('🖼️', 'That’s your drawing!', 'Everyone’s writing fake titles for it.');
-      if (priv.caption) return phoneNote('✅', 'Title sent', `“${priv.caption}”`, 'captioned');
+        return phoneNote('me', 'That’s your drawing!', 'Everyone’s writing fake titles for it.');
+      if (priv.caption) return phoneNote('me', 'Title sent', `“${priv.caption}”`, 'captioned');
       const key = `caption-${v.round}-${v.index}`;
       return h(
         'div',
@@ -190,8 +187,8 @@ function phone({ view: v, priv, send, paused, sending, phonesOnly }: PhoneCtx<Vi
       );
     }
     case 'vote': {
-      if (priv.artist) return phoneNote('🍿', 'Your drawing is up', 'See who gets it right.');
-      if (priv.vote !== null) return phoneNote('🗳️', 'Vote in!', null, 'voted');
+      if (priv.artist) return phoneNote('me', 'Your drawing is up', 'See who gets it right.');
+      if (priv.vote !== null) return phoneNote('me', 'Vote in!', null, 'voted');
       return h(
         'div',
         { class: 'gn-phone-stack' },

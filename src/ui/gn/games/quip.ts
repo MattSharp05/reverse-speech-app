@@ -1,8 +1,8 @@
 import { ANSWER_MAX, FINAL_VOTES } from '../../../games/quip/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { avatar, draftInput, drafts, gainedBadge, nameTag, scoreList, waitingRow } from '../core';
-import { answerBox, choiceButton, letter, lookUp, phoneHead, phoneNote, tvHead } from './common';
+import { avatar, dubs, draftInput, drafts, gainedBadge, nameTag, scoreList, waitingRow } from '../core';
+import { answerBox, choiceButton, letter, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
 interface Answer {
@@ -44,6 +44,7 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
       return h(
         'section',
         { class: 'gn-stage center intro' },
+        dubs('happy'),
         h('p', { class: 'gn-kicker' }, 'Quip Battle'),
         h('h1', { class: 'gn-huge' }, roundName(v)),
         h(
@@ -55,13 +56,15 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
         ),
       );
     case 'answer':
-      return h(
-        'section',
-        { class: 'gn-stage' },
-        tvHead(roundName(v), 'Answer your prompts on your phone!', v.deadline, paused),
-        h('div', { class: 'gn-big-icon', 'aria-hidden': 'true' }, '✍️'),
-        waitingRow(room, v.waiting, 'Still writing:'),
-      );
+      return promptStage({
+        room,
+        kicker: roundName(v),
+        title: 'Answer your prompts on your phone!',
+        deadline: v.deadline,
+        paused,
+        waiting: v.waiting,
+        label: 'Still writing:',
+      });
     case 'vote':
     case 'result': {
       const result = v.phase === 'result';
@@ -127,14 +130,14 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
 }
 
 function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): HTMLElement {
-  if (!priv) return phoneNote('⏳', 'One moment…');
+  if (!priv) return phoneNote('thinking', 'One moment…');
   switch (v.phase) {
     case 'intro':
-      return phoneNote('🎤', roundName(v), 'Get your thumbs ready.');
+      return phoneNote('happy', roundName(v), 'Get your thumbs ready.');
     case 'answer': {
       const todo = priv.prompts.find((p) => p.answer === null);
       if (!priv.prompts.length) return lookUp('Sit tight. Watch the TV');
-      if (!todo) return phoneNote('✅', 'All answered!', 'Now wait for everyone else.', 'answered');
+      if (!todo) return phoneNote('me', 'All answered!', 'Now wait for everyone else.', 'answered');
       const number = priv.prompts.indexOf(todo) + 1;
       const key = `quip-${v.round}-${todo.index}`;
       return h(
@@ -157,10 +160,10 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
       );
     }
     case 'vote': {
-      if (priv.voted) return phoneNote('🗳️', 'Vote in!', 'Watch the TV.', 'voted');
+      if (priv.voted) return phoneNote('me', 'Vote in!', 'Watch the TV.', 'voted');
       if (!priv.canVote) {
         return priv.own.length
-          ? phoneNote('🙈', 'That’s yours up there!', 'Everyone else is voting.')
+          ? phoneNote('me', 'That’s yours up there!', 'Everyone else is voting.')
           : lookUp();
       }
       const answers = v.answers ?? [];

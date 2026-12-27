@@ -2,9 +2,9 @@ import { unpackDrawing } from '../../../games/doodle/pack';
 import { DOODLE_MAX_COORDS, TEXT_MAX } from '../../../games/doodle/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { autoSubmit, avatar, draftInput, drafts, nameTag, waitingRow } from '../core';
+import { autoSubmit, avatar, draftInput, drafts, dubs, nameTag } from '../core';
 import { drawingView, drawPad, padStrokes } from './canvas';
-import { answerBox, lookUp, phoneHead, phoneNote, tvHead } from './common';
+import { answerBox, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import { buzz, play } from '../sound';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
@@ -63,30 +63,36 @@ function entryCard(e: EntryView, players: TvCtx['players'], big: boolean, i: num
 function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
   switch (v.phase) {
     case 'write':
-      return h(
-        'section',
-        { class: 'gn-stage' },
-        tvHead(stepKicker(v), 'Write something for someone else to draw', v.deadline, paused),
-        h('p', { class: 'gn-lead' }, 'Stuck? Your phone has a suggestion.'),
-        h('div', { class: 'gn-big-icon', 'aria-hidden': 'true' }, '✍️'),
-        waitingRow(room, v.waiting, 'Still writing:'),
-      );
+      return promptStage({
+        room,
+        kicker: stepKicker(v),
+        title: 'Write something for someone else to draw',
+        lead: 'Stuck? Your phone has a suggestion.',
+        deadline: v.deadline,
+        paused,
+        waiting: v.waiting,
+        label: 'Still writing:',
+      });
     case 'draw':
-      return h(
-        'section',
-        { class: 'gn-stage' },
-        tvHead(stepKicker(v), 'Draw what’s on your phone', v.deadline, paused),
-        h('div', { class: 'gn-big-icon', 'aria-hidden': 'true' }, '🖍️'),
-        waitingRow(room, v.waiting, 'Still drawing:'),
-      );
+      return promptStage({
+        room,
+        kicker: stepKicker(v),
+        title: 'Draw what’s on your phone',
+        deadline: v.deadline,
+        paused,
+        waiting: v.waiting,
+        label: 'Still drawing:',
+      });
     case 'guess':
-      return h(
-        'section',
-        { class: 'gn-stage' },
-        tvHead(stepKicker(v), 'What’s that drawing? Guess on your phone', v.deadline, paused),
-        h('div', { class: 'gn-big-icon', 'aria-hidden': 'true' }, '🤔'),
-        waitingRow(room, v.waiting, 'Still guessing:'),
-      );
+      return promptStage({
+        room,
+        kicker: stepKicker(v),
+        title: 'What’s that drawing? Guess on your phone',
+        deadline: v.deadline,
+        paused,
+        waiting: v.waiting,
+        label: 'Still guessing:',
+      });
     case 'show': {
       const entries = v.entries ?? [];
       const starter = v.starter ? players.get(v.starter) : undefined;
@@ -111,6 +117,7 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
       return h(
         'section',
         { class: 'gn-stage center' },
+        dubs('happy'),
         h('p', { class: 'gn-kicker' }, 'Telephone Doodle'),
         h('h1', { class: 'gn-huge' }, 'That’s a wrap!'),
         h('p', { class: 'gn-lead' }, `${v.chains} chains, zero accurate drawings.`),
@@ -119,9 +126,9 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
 }
 
 function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): HTMLElement {
-  if (!priv) return phoneNote('⏳', 'One moment…');
+  if (!priv) return phoneNote('thinking', 'One moment…');
   const working = v.phase === 'write' || v.phase === 'draw' || v.phase === 'guess';
-  if (working && priv.done) return phoneNote('📨', 'Passed on!', 'Waiting for everyone else.', 'passed');
+  if (working && priv.done) return phoneNote('me', 'Passed on!', 'Waiting for everyone else.', 'passed');
   switch (v.phase) {
     case 'write': {
       const key = 'doodle-start';

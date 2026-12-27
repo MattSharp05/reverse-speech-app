@@ -104,15 +104,22 @@ const STINGS: Record<Sting, { gain: number; duckS: number }> = {
   timeup: { gain: 1, duckS: 1.2 },
 };
 const VOLUME_KEY = 'gn:music-volume';
+/** Loud enough to carry a room from a laptop's speakers. */
+const DEFAULT_VOLUME = 0.85;
 
 function storedVolume(): number {
   try {
     const stored = localStorage.getItem(VOLUME_KEY);
     const v = Number(stored);
-    return stored !== null && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.5;
+    return stored !== null && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : DEFAULT_VOLUME;
   } catch {
-    return 0.5;
+    return DEFAULT_VOLUME;
   }
+}
+
+function setAudioSession(type: 'playback' | 'auto'): void {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session && session.type !== type) session.type = type;
 }
 
 interface Voice {
@@ -158,6 +165,9 @@ class MusicPlayer {
     if (scene.track === null && !this.ctx) return;
     const ctx = this.context();
     if (!ctx) return;
+    // iPhones mute page audio when the ring switch is off, unless the page says it's a player.
+    // Never in Reverse: phones record there, and a player isn't allowed the microphone.
+    setAudioSession(scene.track && !scene.track.startsWith('reverse') ? 'playback' : 'auto');
     this.applyVolume();
     const leftMs = deadline === null ? Infinity : deadline - Date.now();
     const track = trackAt(scene, leftMs);
@@ -191,9 +201,10 @@ class MusicPlayer {
   }
 
   /** Called on any tap: browsers allow audio only once the page has been interacted with. */
-  resume(): void {
-    if (!this.ctx || this.ctx.state === 'running') return;
-    void this.ctx
+  resume(create = false): void {
+    const ctx = this.ctx ?? (create ? this.context() : null);
+    if (!ctx || ctx.state === 'running') return;
+    void ctx
       .resume()
       .then(() => this.setBlocked(false))
       .catch(() => undefined);

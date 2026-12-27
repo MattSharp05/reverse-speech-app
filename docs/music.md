@@ -46,3 +46,11 @@ Phases crossfade over 0.8 s. The host makes the sound: the TV, or the host's pho
 No source found documents Kahoot's own countdown music, so the exact tempos and fade times here
 are our choices, not theirs. Faster music raises tension; nothing found shows it helps people
 answer better.
+
+## Making sure it's heard
+
+- iPhones allow sound only from the end of a touch (`touchend`, `click`), not `pointerdown`, so
+  `app.ts` listens for all of them and the host's first tap on the home page starts the audio.
+- iPhones mute page audio when the ring switch is off unless the page declares itself a player
+  (`navigator.audioSession.type = 'playback'`). Reverse stays on `auto`: it needs the microphone.
+- If the browser still blocks the sound (a reloaded TV page), a large "Turn the sound on" button shows.

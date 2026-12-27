@@ -2,7 +2,7 @@ import { CLUE_MAX } from '../../../games/oddone/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
 import { avatar, draftInput, drafts, gainedBadge, nameTag, scoreList, waitingRow } from '../core';
-import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, tvHead } from './common';
+import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
 interface View {
@@ -72,20 +72,19 @@ function tv(c: TvCtx<View>): HTMLElement {
   const odd = v.odd ? players.get(v.odd) : undefined;
   switch (v.phase) {
     case 'clue':
-      return h(
-        'section',
-        { class: 'gn-stage' },
-        tvHead(kicker(v), 'Give a one-line clue on your phone', v.deadline, paused),
-        h(
-          'p',
-          { class: 'gn-lead' },
+      return promptStage({
+        room,
+        kicker: kicker(v),
+        title: 'Give a one-line clue on your phone',
+        lead:
           v.mode === 'blank'
             ? 'Everyone has the same secret word, except one player who has no idea what it is. Don’t make it too easy for them!'
             : 'Everyone has the same secret word, except one player who has a similar word and doesn’t know it.',
-        ),
-        h('div', { class: 'gn-big-icon', 'aria-hidden': 'true' }, '🕵️'),
-        waitingRow(room, v.waiting, 'Still thinking:'),
-      );
+        deadline: v.deadline,
+        paused,
+        waiting: v.waiting,
+        label: 'Still thinking:',
+      });
     case 'vote':
       return h(
         'section',
@@ -154,7 +153,7 @@ function phone({
   me,
   players,
 }: PhoneCtx<View, Priv>): HTMLElement {
-  if (!priv) return phoneNote('⏳', 'One moment…');
+  if (!priv) return phoneNote('thinking', 'One moment…');
   switch (v.phase) {
     case 'clue': {
       const secret = priv.odd
@@ -183,7 +182,7 @@ function phone({
           'div',
           { class: 'gn-phone-stack' },
           secret,
-          phoneNote('✅', 'Clue sent', `“${priv.clue}”`, 'clued'),
+          phoneNote('me', 'Clue sent', `“${priv.clue}”`, 'clued'),
         );
       const key = `odd-${v.round}`;
       return h(
@@ -216,7 +215,7 @@ function phone({
     case 'vote': {
       if (priv.vote)
         return phoneNote(
-          '🗳️',
+          'me',
           'Vote in!',
           h('span', {}, 'You suspect ', nameTag(players.get(priv.vote))),
           'voted',
@@ -231,6 +230,7 @@ function phone({
           { class: 'gn-choices' },
           others.map((id) =>
             choiceButton(players.get(id)?.name ?? '?', {
+              player: players.get(id),
               note: v.clues?.[id] ? `“${v.clues[id]}”` : undefined,
               disabled: sending,
               testId: `suspect-${players.get(id)?.name ?? id}`,

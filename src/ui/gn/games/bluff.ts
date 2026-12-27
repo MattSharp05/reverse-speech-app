@@ -2,7 +2,7 @@ import { LIE_MAX } from '../../../games/bluff/rules';
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
 import { avatar, draftInput, drafts, nameTag, scoreList, waitingRow } from '../core';
-import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, tvHead } from './common';
+import { answerBox, choiceButton, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
 interface Option {
@@ -55,13 +55,16 @@ const kicker = (v: View) =>
 function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
   switch (v.phase) {
     case 'lie':
-      return h(
-        'section',
-        { class: 'gn-stage' },
-        tvHead(kicker(v), question(v.question), v.deadline, paused),
-        h('p', { class: 'gn-lead' }, 'Write a believable lie on your phone. Fool everyone into picking it.'),
-        waitingRow(room, v.waiting, 'Still lying:'),
-      );
+      return promptStage({
+        room,
+        kicker: kicker(v),
+        title: question(v.question),
+        lead: 'Write a believable lie on your phone. Fool everyone into picking it.',
+        deadline: v.deadline,
+        paused,
+        waiting: v.waiting,
+        label: 'Still lying:',
+      });
     case 'pick':
     case 'reveal': {
       const reveal = v.phase === 'reveal';
@@ -117,10 +120,10 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
 }
 
 function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): HTMLElement {
-  if (!priv) return phoneNote('⏳', 'One moment…');
+  if (!priv) return phoneNote('thinking', 'One moment…');
   switch (v.phase) {
     case 'lie': {
-      if (priv.lie) return phoneNote('🤥', 'Lie locked in', `“${priv.lie}”`, 'lied');
+      if (priv.lie) return phoneNote('me', 'Lie locked in', `“${priv.lie}”`, 'lied');
       const key = `bluff-${v.index}`;
       return h(
         'div',
@@ -150,7 +153,7 @@ function phone({ view: v, priv, send, paused, sending }: PhoneCtx<View, Priv>): 
       );
     }
     case 'pick': {
-      if (priv.pick !== null) return phoneNote('🔍', 'Answer picked', 'Fingers crossed.', 'picked');
+      if (priv.pick !== null) return phoneNote('me', 'Answer picked', 'Fingers crossed.', 'picked');
       return h(
         'div',
         { class: 'gn-phone-stack' },

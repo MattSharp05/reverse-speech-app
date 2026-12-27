@@ -1,7 +1,7 @@
 import type { PlayerId } from '../../../platform/module';
 import { h } from '../../dom';
-import { avatar, nameTag, scoreList, waitingRow } from '../core';
-import { choiceButton, lookUp, phoneHead, phoneNote, tvHead } from './common';
+import { avatar, dubs, nameTag, scoreList } from '../core';
+import { choiceButton, lookUp, phoneHead, phoneNote, promptStage, tvHead } from './common';
 import type { GameUi, PhoneCtx, TvCtx } from './types';
 
 interface View {
@@ -33,13 +33,16 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
     );
   const ids = room.game?.players ?? [];
   if (v.phase === 'answer') {
-    return h(
-      'section',
-      { class: 'gn-stage' },
-      tvHead(kicker(v), v.question, v.deadline, paused),
-      h('p', { class: 'gn-lead' }, 'Pick someone on your phone. Score by picking who the group picks.'),
-      waitingRow(room, v.waiting, 'Still answering:'),
-    );
+    return promptStage({
+      room,
+      kicker: kicker(v),
+      title: v.question,
+      lead: 'Pick someone on your phone. Score by picking who the group picks.',
+      deadline: v.deadline,
+      paused,
+      waiting: v.waiting,
+      label: 'Still answering:',
+    });
   }
   // Reveal.
   const counts = ids
@@ -66,20 +69,22 @@ function tv({ room, view: v, players, paused }: TvCtx<View>): HTMLElement {
       : h('p', { class: 'gn-lead' }, 'Nobody picked anyone!'),
     h(
       'div',
-      { class: 'gn-bars' },
-      counts.map((r, i) =>
-        h(
-          'div',
-          {
-            class: `gn-bar-row${v.top?.includes(r.id) ? ' top' : ''}`,
-            style: `--i:${i}; --n:${r.voters.length}; --total:${ids.length}`,
-          },
-          h('div', { class: 'gn-by' }, avatar(players.get(r.id), 'md'), nameTag(players.get(r.id))),
-          h('div', { class: 'gn-bar-fill' }, h('span', {}, String(r.voters.length))),
+      { class: 'gn-floor' },
+      dubs('happy'),
+      h(
+        'div',
+        { class: 'gn-lineup' },
+        counts.map((r) =>
           h(
             'div',
-            { class: 'gn-votes' },
-            r.voters.map((voter) => avatar(players.get(voter), 'sm')),
+            { class: `gn-candidate${v.top?.includes(r.id) ? ' top' : ''}`, 'data-testid': 'hot-candidate' },
+            h(
+              'div',
+              { class: 'gn-votes' },
+              r.voters.map((voter) => avatar(players.get(voter), 'sm')),
+            ),
+            avatar(players.get(r.id), 'lg'),
+            h('b', {}, `${players.get(r.id)?.name ?? '?'} · ${r.voters.length}`),
           ),
         ),
       ),
@@ -97,16 +102,16 @@ function phone({
   players,
   me,
 }: PhoneCtx<View, Priv>): HTMLElement {
-  if (!priv) return phoneNote('⏳', 'One moment…');
+  if (!priv) return phoneNote('thinking', 'One moment…');
   if (v.phase !== 'answer') {
     const gained = v.gained[me.id];
     return v.phase === 'reveal' && gained
-      ? phoneNote('🔥', `+${gained} points`, 'Look at the TV!', 'hot-gained')
+      ? phoneNote('me', `+${gained} points`, 'Look at the TV!', 'hot-gained')
       : lookUp();
   }
   if (priv.picked)
     return phoneNote(
-      '✅',
+      'me',
       'Locked in',
       h('span', {}, 'You picked ', nameTag(players.get(priv.picked))),
       'answered',
@@ -121,6 +126,7 @@ function phone({
       { class: 'gn-choices grid' },
       (room.game?.players ?? []).map((id) =>
         choiceButton(id === me.id ? `${players.get(id)?.name} (me)` : (players.get(id)?.name ?? '?'), {
+          player: players.get(id),
           disabled: sending,
           testId: `hot-pick-${players.get(id)?.name ?? id}`,
           onClick: () => send({ type: 'pick', player: id }),
